@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+
+app_backup.py
+
+Screenshot*.png
+
+p1.png
+p2.png
+
+test_*.py
+
+uploads/*
+!uploads/.gitkeep
+
+pharmacy.db

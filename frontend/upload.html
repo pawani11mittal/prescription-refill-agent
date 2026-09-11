@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MediCare+ | Upload Prescription</title>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  background:#f4f6fa;
+  color:#182033;
+  font-family:Inter,Arial,sans-serif;
+}
+
+.phone{
+  max-width:430px;
+  min-height:100vh;
+  margin:auto;
+  background:#fff;
+  padding:24px 20px;
+}
+
+.back{
+  border:0;
+  background:none;
+  font-size:15px;
+  color:#596375;
+  cursor:pointer;
+  padding:0;
+  margin-bottom:28px;
+}
+
+h1{
+  font-size:27px;
+  margin:0 0 8px;
+}
+
+.sub{
+  color:#788191;
+  font-size:14px;
+  line-height:1.5;
+  margin-bottom:26px;
+}
+
+.user{
+  background:#f3f6ff;
+  padding:12px 14px;
+  border-radius:12px;
+  font-size:13px;
+  margin-bottom:18px;
+}
+
+.user b{
+  color:#4f6ff5;
+}
+
+.upload{
+  border:2px dashed #ccd5e6;
+  border-radius:18px;
+  padding:34px 18px;
+  text-align:center;
+  background:#fafbfe;
+  cursor:pointer;
+  display:block;
+}
+
+.upload-icon{
+  font-size:38px;
+  margin-bottom:10px;
+}
+
+.upload b{
+  display:block;
+}
+
+.upload span{
+  display:block;
+  font-size:12px;
+  color:#818998;
+  margin-top:6px;
+}
+
+input[type=file]{
+  display:none;
+}
+
+.date-box{
+  margin-top:18px;
+  background:#f8f9fc;
+  border-radius:14px;
+  padding:14px;
+}
+
+.date-title{
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:10px;
+}
+
+.date-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.date-field label{
+  display:block;
+  font-size:11px;
+  color:#737c8c;
+  margin-bottom:5px;
+}
+
+.date-field input{
+  width:100%;
+  border:1px solid #dfe4ed;
+  border-radius:10px;
+  padding:10px;
+  font-size:12px;
+  background:white;
+  color:#182033;
+}
+
+button.primary{
+  width:100%;
+  border:0;
+  border-radius:13px;
+  padding:15px;
+  background:#4f6ff5;
+  color:#fff;
+  font-size:16px;
+  font-weight:700;
+  margin-top:18px;
+  cursor:pointer;
+}
+
+button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.status{
+  font-size:13px;
+  text-align:center;
+  margin-top:15px;
+  color:#70798a;
+  line-height:1.4;
+}
+
+.error{
+  color:#c43b4b;
+}
+
+.note{
+  margin-top:15px;
+  padding:11px;
+  border-radius:10px;
+  background:#f5f7fb;
+  color:#687386;
+  font-size:11px;
+  line-height:1.4;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+  <button class="back"
+          onclick="location.href='/frontend/dashboard.html'">
+    ← Back to dashboard
+  </button>
+
+  <h1>Upload prescription</h1>
+
+  <p class="sub">
+    Upload a clear prescription image. The system will extract the medicine details for review.
+  </p>
+
+  <div class="user">
+    Logged in as <b id="userName">User</b>
+  </div>
+
+
+  <!-- PRESCRIPTION IMAGE -->
+
+  <label class="upload" for="prescription">
+
+    <div class="upload-icon">📄</div>
+
+    <b id="fileText">
+      Choose prescription image
+    </b>
+
+    <span>
+      PNG, JPG, JPEG or WEBP
+    </span>
+
+  </label>
+
+  <input
+    id="prescription"
+    type="file"
+    accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+  >
+
+
+  <!-- PRESCRIPTION DATES -->
+
+  <div class="date-box">
+
+    <div class="date-title">
+      Prescription details
+    </div>
+
+    <div class="date-row">
+
+      <div class="date-field">
+
+        <label for="prescriptionDate">
+          Prescription date
+        </label>
+
+        <input
+          id="prescriptionDate"
+          type="date"
+        >
+
+      </div>
+
+
+      <div class="date-field">
+
+        <label for="expiryDate">
+          Expiry date
+        </label>
+
+        <input
+          id="expiryDate"
+          type="date"
+        >
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <button
+    class="primary"
+    id="uploadBtn"
+    onclick="uploadPrescription()"
+  >
+    Analyze Prescription
+  </button>
+
+  <div id="status" class="status"></div>
+
+  <div class="note">
+    Demo system: prescription processing uses synthetic project data and does not place a real pharmacy order.
+  </div>
+
+</div>
+
+
+<script>
+
+const user =
+  JSON.parse(localStorage.getItem("loggedInUser") || "null");
+
+
+/* ---------------------------------------------
+   CHECK LOGIN
+--------------------------------------------- */
+
+if(!user){
+
+  location.href="/frontend/index.html";
+
+}else{
+
+  document.getElementById("userName").textContent =
+    user.name || "User";
+
+}
+
+
+/* ---------------------------------------------
+   DEFAULT DATES
+--------------------------------------------- */
+
+const today = new Date();
+
+const expiry = new Date(today);
+
+expiry.setMonth(expiry.getMonth() + 3);
+
+
+function formatDate(date){
+
+  const year = date.getFullYear();
+
+  const month =
+    String(date.getMonth() + 1).padStart(2,"0");
+
+  const day =
+    String(date.getDate()).padStart(2,"0");
+
+  return `${year}-${month}-${day}`;
+
+}
+
+
+/* Put dates into the visible fields */
+
+document.getElementById("prescriptionDate").value =
+  formatDate(today);
+
+document.getElementById("expiryDate").value =
+  formatDate(expiry);
+
+
+/* ---------------------------------------------
+   SHOW SELECTED FILE
+--------------------------------------------- */
+
+document
+  .getElementById("prescription")
+  .addEventListener("change", function(){
+
+    document.getElementById("fileText").textContent =
+      this.files.length
+        ? this.files[0].name
+        : "Choose prescription image";
+
+  });
+
+
+/* ---------------------------------------------
+   UPLOAD PRESCRIPTION
+--------------------------------------------- */
+
+async function uploadPrescription(){
+
+  const fileInput =
+    document.getElementById("prescription");
+
+  const prescriptionDate =
+    document.getElementById("prescriptionDate").value;
+
+  const expiryDate =
+    document.getElementById("expiryDate").value;
+
+  const status =
+    document.getElementById("status");
+
+  const button =
+    document.getElementById("uploadBtn");
+
+
+  /* CHECK IMAGE */
+
+  if(!fileInput.files.length){
+
+    status.textContent =
+      "Please choose a prescription image.";
+
+    status.className =
+      "status error";
+
+    return;
+
+  }
+
+
+  /* CHECK DATES */
+
+  if(!prescriptionDate || !expiryDate){
+
+    status.textContent =
+      "Please enter the prescription and expiry dates.";
+
+    status.className =
+      "status error";
+
+    return;
+
+  }
+
+
+  /* CHECK DATE ORDER */
+
+  if(expiryDate <= prescriptionDate){
+
+    status.textContent =
+      "Expiry date must be after the prescription date.";
+
+    status.className =
+      "status error";
+
+    return;
+
+  }
+
+
+  /* CHECK USER */
+
+  if(!user){
+
+    location.href="/frontend/index.html";
+
+    return;
+
+  }
+
+
+  /* ---------------------------------------------
+     CREATE FORM DATA
+  --------------------------------------------- */
+
+  const formData = new FormData();
+
+
+  formData.append(
+    "user_id",
+    String(user.user_id)
+  );
+
+
+  formData.append(
+    "prescription_date",
+    prescriptionDate
+  );
+
+
+  formData.append(
+    "expiry_date",
+    expiryDate
+  );
+
+
+  formData.append(
+    "prescription",
+    fileInput.files[0]
+  );
+
+
+  /* ---------------------------------------------
+     SEND TO FLASK
+  --------------------------------------------- */
+
+  button.disabled = true;
+
+  status.className = "status";
+
+  status.textContent =
+    "Analyzing prescription...";
+
+
+  try{
+
+    const response =
+      await fetch(
+        "/upload-prescription",
+        {
+          method:"POST",
+          body:formData
+        }
+      );
+
+
+    const result =
+      await response.json();
+
+
+    if(!response.ok || !result.success){
+
+      throw new Error(
+        result.message ||
+        "Prescription upload failed."
+      );
+
+    }
+
+
+    /* SAVE RESULT FOR EXTRACTION PAGE */
+
+    localStorage.setItem(
+      "prescriptionResult",
+      JSON.stringify(result)
+    );
+
+
+    status.textContent =
+      "Prescription analyzed successfully.";
+
+
+    /* GO TO EXTRACTION PAGE */
+
+    window.location.href =
+      "/frontend/extraction.html";
+
+
+  }catch(err){
+
+    status.textContent =
+      err.message;
+
+    status.className =
+      "status error";
+
+    button.disabled = false;
+
+  }
+
+}
+
+</script>
+
+</body>
+</html>

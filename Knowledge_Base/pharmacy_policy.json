@@ -1,0 +1,34 @@
+{
+    "policies": [
+        {
+            "policy_id": "P001",
+            "title": "Prescription Verification",
+            "rule": "A prescription must be verified by an authorized pharmacist before a refill order can be processed.",
+            "action": "REQUIRES_VERIFICATION"
+        },
+        {
+            "policy_id": "P002",
+            "title": "Incomplete Prescription Information",
+            "rule": "If medicine name, quantity, dosage, or frequency cannot be reliably extracted, the prescription must be sent for human review.",
+            "action": "NEEDS_HUMAN_REVIEW"
+        },
+        {
+            "policy_id": "P003",
+            "title": "Medicine Availability",
+            "rule": "A refill can only proceed when the requested medicine has sufficient stock in the pharmacy inventory.",
+            "action": "CHECK_INVENTORY"
+        },
+        {
+            "policy_id": "P004",
+            "title": "Expired Prescription",
+            "rule": "An expired prescription must not be used to create a refill order.",
+            "action": "REFILL_NOT_ALLOWED"
+        },
+        {
+            "policy_id": "P005",
+            "title": "Human Verification for Unclear Information",
+            "rule": "Unclear or potentially incorrect prescription information must be reviewed by a human pharmacist before further processing.",
+            "action": "NEEDS_HUMAN_REVIEW"
+        }
+    ]
+}

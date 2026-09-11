@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Prescription & Refill</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f7fb;
+            color: #222;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+        }
+
+        .header {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        .header h1 {
+            color: #1f4e79;
+            margin-bottom: 7px;
+            font-size: 32px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 17px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        .card h2 {
+            color: #1f4e79;
+            margin-bottom: 15px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 35px;
+            color: #555;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .medicine {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 12px;
+            margin-top: 12px;
+        }
+
+        .medicine-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1f4e79;
+            margin-bottom: 8px;
+        }
+
+        .medicine-info {
+            line-height: 1.7;
+            color: #444;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .status-success {
+            background: #dff5e7;
+            color: #176b3a;
+        }
+
+        .status-warning {
+            background: #fff0c2;
+            color: #7a5700;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .status-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .success-box {
+            background: #e8f7ed;
+            border: 2px solid #55a86a;
+            padding: 20px;
+            border-radius: 14px;
+            text-align: center;
+        }
+
+        .success-box h2 {
+            color: #176b3a;
+            margin-bottom: 8px;
+        }
+
+        .warning-box {
+            background: #fff8df;
+            border: 2px solid #e0b94d;
+            padding: 20px;
+            border-radius: 14px;
+        }
+
+        .warning-box h2 {
+            color: #7a5700;
+            margin-bottom: 8px;
+        }
+
+        .order-box {
+            background: #f0f7ff;
+            border: 2px solid #8ab4f8;
+            padding: 20px;
+            border-radius: 14px;
+            margin-top: 15px;
+        }
+
+        .order-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 9px 0;
+            border-bottom: 1px solid #dce6f2;
+        }
+
+        .order-row:last-child {
+            border-bottom: none;
+        }
+
+        .total {
+            font-size: 21px;
+            font-weight: bold;
+            color: #1f4e79;
+            margin-top: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 14px;
+        }
+
+        .primary-btn {
+            background: #1f4e79;
+            color: white;
+        }
+
+        .primary-btn:hover {
+            background: #163a5c;
+        }
+
+        .pay-btn {
+            background: #198754;
+            color: white;
+        }
+
+        .pay-btn:hover {
+            background: #146c43;
+        }
+
+        .final-status {
+            text-align: center;
+            padding: 20px;
+            border-radius: 14px;
+            background: #eef6ff;
+            margin-top: 18px;
+        }
+
+        .final-status h2 {
+            margin-bottom: 8px;
+            color: #1f4e79;
+        }
+
+        .muted {
+            color: #777;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .step {
+            border-left: 5px solid #2e8b57;
+            background: #f8fafc;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+        }
+
+        .step-title {
+            font-size: 17px;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .check {
+            color: #176b3a;
+            font-weight: bold;
+        }
+
+        .empty-order {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="container">
+
+
+    <!-- HEADER -->
+
+    <div class="header">
+
+        <h1>Prescription & Refill</h1>
+
+        <p>
+            Your prescription has been processed successfully.
+        </p>
+
+    </div>
+
+
+    <!-- LOADING -->
+
+    <div
+        id="loading"
+        class="card loading"
+    >
+
+        Processing your prescription...
+
+    </div>
+
+
+    <!-- PRESCRIPTION RESULT -->
+
+    <div
+        id="prescriptionContainer"
+    ></div>
+
+
+    <!-- REFILL RESULT -->
+
+    <div
+        id="refillContainer"
+    ></div>
+
+
+    <!-- ORDER -->
+
+    <div
+        id="orderContainer"
+    ></div>
+
+
+    <!-- PAYMENT -->
+
+    <div
+        id="paymentContainer"
+    ></div>
+
+
+</div>
+
+
+
+<script>
+
+
+const API_BASE = "";
+
+
+
+/* ============================================================
+   GET USER ID
+============================================================ */
+
+function getUserId() {
+
+    const storedUser =
+        localStorage.getItem("loggedInUser");
+
+    if (!storedUser) {
+
+        return 1;
+
+    }
+
+    try {
+
+        const user =
+            JSON.parse(storedUser);
+
+        return Number(
+            user.user_id || 1
+        );
+
+    } catch (error) {
+
+        return 1;
+
+    }
+
+}
+
+
+
+/* ============================================================
+   GET STORED UPLOAD RESULT
+============================================================ */
+
+function getStoredResult() {
+
+    const stored =
+        localStorage.getItem(
+            "prescriptionResult"
+        );
+
+    if (!stored) {
+
+        return null;
+
+    }
+
+    try {
+
+        return JSON.parse(stored);
+
+    } catch (error) {
+
+        return null;
+
+    }
+
+}
+
+
+
+/* ============================================================
+   NORMALIZE NAME
+============================================================ */
+
+function normalizeName(name) {
+
+    return String(name || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+
+}
+
+
+
+/* ============================================================
+   GET PRESCRIPTION MEDICINES
+============================================================ */
+
+async function getPrescriptionMedicines(
+    prescriptionId
+) {
+
+    try {
+
+        const response =
+            await fetch(
+                `${API_BASE}/prescriptions/${prescriptionId}/medicines`
+            );
+
+        if (!response.ok) {
+
+            return [];
+
+        }
+
+        const data =
+            await response.json();
+
+        if (Array.isArray(data)) {
+
+            return data;
+
+        }
+
+        if (Array.isArray(data.medicines)) {
+
+            return data.medicines;
+
+        }
+
+        if (
+            Array.isArray(
+                data.prescription_medicines
+            )
+        ) {
+
+            return data.prescription_medicines;
+
+        }
+
+        return [];
+
+    } catch (error) {
+
+        return [];
+
+    }
+
+}
+
+
+
+/* ============================================================
+   GET USER PRESCRIPTIONS
+============================================================ */
+
+async function getUserPrescriptions(
+    userId
+) {
+
+    try {
+
+        const response =
+            await fetch(
+                `${API_BASE}/users/${userId}/prescriptions`
+            );
+
+        if (!response.ok) {
+
+            return [];
+
+        }
+
+        const data =
+            await response.json();
+
+        if (Array.isArray(data)) {
+
+            return data;
+
+        }
+
+        if (Array.isArray(data.prescriptions)) {
+
+            return data.prescriptions;
+
+        }
+
+        return [];
+
+    } catch (error) {
+
+        return [];
+
+    }
+
+}
+
+
+
+/* ============================================================
+   FIND PRESCRIPTION ID
+============================================================ */
+
+async function findPrescriptionId(
+    userId,
+    storedResult
+) {
+
+    /*
+       Actual Flask response:
+
+       prescription:
+       {
+           prescription_id: ...
+       }
+    */
+
+    if (
+        storedResult &&
+        storedResult.prescription &&
+        storedResult.prescription.prescription_id
+    ) {
+
+        return Number(
+            storedResult.prescription.prescription_id
+        );
+
+    }
+
+
+    if (
+        storedResult &&
+        storedResult.prescription_id
+    ) {
+
+        return Number(
+            storedResult.prescription_id
+        );
+
+    }
+
+
+    const prescriptions =
+        await getUserPrescriptions(
+            userId
+        );
+
+
+    if (!prescriptions.length) {
+
+        return null;
+
+    }
+
+
+    const extracted =
+        storedResult?.prescription_agent_result ||
+        storedResult?.extraction ||
+        {};
+
+
+    const extractedMedicines =
+        extracted.medicines || [];
+
+
+    const extractedNames =
+        extractedMedicines
+            .map(item =>
+                normalizeName(
+                    item.medicine_name ||
+                    item.name ||
+                    item.medicine
+                )
+            )
+            .filter(Boolean);
+
+
+    if (extractedNames.length) {
+
+        for (
+            const prescription
+            of prescriptions
+        ) {
+
+            const prescriptionId =
+                prescription.prescription_id ||
+                prescription.id;
+
+
+            if (!prescriptionId) {
+
+                continue;
+
+            }
+
+
+            const medicines =
+                await getPrescriptionMedicines(
+                    prescriptionId
+                );
+
+
+            const databaseNames =
+                medicines
+                    .map(item =>
+                        normalizeName(
+                            item.medicine_name ||
+                            item.name ||
+                            item.medicine
+                        )
+                    )
+                    .filter(Boolean);
+
+
+            let matches = 0;
+
+
+            extractedNames.forEach(
+                extractedName => {
+
+                    const found =
+                        databaseNames.some(
+                            databaseName =>
+                                databaseName.includes(
+                                    extractedName
+                                ) ||
+                                extractedName.includes(
+                                    databaseName
+                                )
+                        );
+
+                    if (found) {
+
+                        matches++;
+
+                    }
+
+                }
+            );
+
+
+            if (matches > 0) {
+
+                return Number(
+                    prescriptionId
+                );
+
+            }
+
+        }
+
+    }
+
+
+    const latest =
+        prescriptions[
+            prescriptions.length - 1
+        ];
+
+
+    return Number(
+        latest.prescription_id ||
+        latest.id
+    );
+
+}
+
+
+
+/* ============================================================
+   START WORKFLOW
+============================================================ */
+
+async function startWorkflow() {
+
+
+    const storedResult =
+        getStoredResult();
+
+
+    if (!storedResult) {
+
+        showFailure(
+            "No prescription found.",
+            "Please upload a prescription first."
+        );
+
+        return;
+
+    }
+
+
+    const userId =
+        getUserId();
+
+
+    /*
+       Show extracted medicines
+    */
+
+    const extraction =
+        storedResult.prescription_agent_result ||
+        storedResult.extraction ||
+        {};
+
+
+    const medicines =
+        extraction.medicines || [];
+
+
+    displayPrescription(
+        medicines
+    );
+
+
+    /*
+       Check extraction status
+    */
+
+    const extractionStatus =
+        extraction.status || "";
+
+
+    if (
+        extractionStatus &&
+        extractionStatus !== "EXTRACTED"
+    ) {
+
+        showFailure(
+            "Prescription could not be processed.",
+            extraction.message ||
+            "The prescription needs to be reviewed."
+        );
+
+        return;
+
+    }
+
+
+    /*
+       Find prescription
+    */
+
+    const prescriptionId =
+        await findPrescriptionId(
+            userId,
+            storedResult
+        );
+
+
+    if (!prescriptionId) {
+
+        showFailure(
+            "Prescription not found.",
+            "The prescription could not be matched with your account."
+        );
+
+        return;
+
+    }
+
+
+    /*
+       IMPORTANT FIX:
+
+       Flask returns:
+
+       saved_image
+
+       So use that first.
+    */
+
+    const imagePath =
+        storedResult.saved_image ||
+        storedResult.file_path ||
+        storedResult.prescription_image_path;
+
+
+    if (!imagePath) {
+
+        showFailure(
+            "Prescription image unavailable.",
+            "The uploaded prescription image could not be located."
+        );
+
+        return;
+
+    }
+
+
+    try {
+
+
+        const response =
+            await fetch(
+                `${API_BASE}/run-refill-workflow`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        user_id:
+                            userId,
+
+                        prescription_id:
+                            prescriptionId,
+
+                        prescription_image_path:
+                            imagePath,
+
+                        pharmacist_decision:
+                            "APPROVE",
+
+                        user_decision:
+                            "YES"
+
+                    })
+
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        document
+            .getElementById("loading")
+            .classList
+            .add("hidden");
+
+
+        if (
+            !response.ok ||
+            data.success === false
+        ) {
+
+            showFailure(
+                "We could not complete the refill process.",
+                data.message ||
+                "Please try again."
+            );
+
+            return;
+
+        }
+
+
+        const workflow =
+            data.workflow ||
+            data.workflow_result ||
+            data.result ||
+            data;
+
+
+        displayRefill(
+            workflow
+        );
+
+
+        displayOrder(
+            workflow
+        );
+
+
+    } catch (error) {
+
+        document
+            .getElementById("loading")
+            .classList
+            .add("hidden");
+
+
+        showFailure(
+            "Something went wrong.",
+            "Could not connect to the application."
+        );
+
+    }
+
+}
+
+
+
+/* ============================================================
+   DISPLAY PRESCRIPTION
+============================================================ */
+
+function displayPrescription(
+    medicines
+) {
+
+    const container =
+        document.getElementById(
+            "prescriptionContainer"
+        );
+
+
+    let html = `
+
+        <div class="card">
+
+            <h2>Your Medicines</h2>
+
+            <p class="muted">
+                We found the following medicines
+                in your uploaded prescription.
+            </p>
+
+    `;
+
+
+    if (!medicines.length) {
+
+        html += `
+
+            <div class="medicine">
+
+                No medicines could be displayed.
+
+            </div>
+
+        `;
+
+    }
+
+
+    medicines.forEach(
+        medicine => {
+
+            const name =
+                medicine.medicine_name ||
+                medicine.name ||
+                medicine.medicine ||
+                "Medicine";
+
+
+            const quantity =
+                medicine.quantity ??
+                "Not available";
+
+
+            const dosage =
+                medicine.dosage ||
+                "Not available";
+
+
+            const frequency =
+                medicine.frequency ||
+                "Not available";
+
+
+            html += `
+
+                <div class="medicine">
+
+                    <div class="medicine-name">
+
+                        ${escapeHtml(name)}
+
+                    </div>
+
+                    <div class="medicine-info">
+
+                        <strong>Quantity:</strong>
+                        ${escapeHtml(
+                            String(quantity)
+                        )}
+
+                        <br>
+
+                        <strong>Dosage:</strong>
+                        ${escapeHtml(
+                            String(dosage)
+                        )}
+
+                        <br>
+
+                        <strong>Frequency:</strong>
+                        ${escapeHtml(
+                            String(frequency)
+                        )}
+
+                    </div>
+
+                </div>
+
+            `;
+
+        }
+    );
+
+
+    html += `
+
+        </div>
+
+    `;
+
+
+    container.innerHTML =
+        html;
+
+}
+
+
+
+/* ============================================================
+   DISPLAY REFILL
+============================================================ */
+
+function displayRefill(
+    workflow
+) {
+
+    const container =
+        document.getElementById(
+            "refillContainer"
+        );
+
+
+    const steps =
+        workflow.steps || [];
+
+
+    let refillResult =
+        null;
+
+
+    /*
+       Find refill information
+       without showing the internal agent name.
+    */
+
+    steps.forEach(
+        step => {
+
+            const result =
+                step.result;
+
+
+            if (
+                result &&
+                (
+                    result.refills ||
+                    result.medicines_needing_refill
+                )
+            ) {
+
+                refillResult =
+                    result;
+
+            }
+
+        }
+    );
+
+
+    if (!refillResult) {
+
+        return;
+
+    }
+
+
+    const needingRefill =
+        refillResult.medicines_needing_refill ||
+        [];
+
+
+    if (!needingRefill.length) {
+
+        container.innerHTML = `
+
+            <div class="card">
+
+                <div class="success-box">
+
+                    <h2>✓ No Refill Needed</h2>
+
+                    <p>
+                        Your medicines do not need
+                        a refill right now.
+                    </p>
+
+                </div>
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+
+    let html = `
+
+        <div class="card">
+
+            <h2>Refill Status</h2>
+
+            <div class="warning-box">
+
+                <h2>Refill Required</h2>
+
+                <p>
+                    One or more medicines are
+                    due for refill.
+                </p>
+
+            </div>
+
+    `;
+
+
+    if (
+        Array.isArray(
+            refillResult.refills
+        )
+    ) {
+
+        refillResult.refills.forEach(
+            refill => {
+
+                const status =
+                    refill.status ||
+                    "Not available";
+
+
+                const statusClass =
+                    status === "OVERDUE" ||
+                    status === "DUE SOON"
+                        ? "status-warning"
+                        : "status-info";
+
+
+                html += `
+
+                    <div class="medicine">
+
+                        <div class="medicine-name">
+
+                            ${escapeHtml(
+                                refill.medicine_name ||
+                                "Medicine"
+                            )}
+
+                        </div>
+
+                        <div class="medicine-info">
+
+                            <strong>
+                                Remaining:
+                            </strong>
+
+                            ${escapeHtml(
+                                String(
+                                    refill.remaining_quantity ??
+                                    "Not available"
+                                )
+                            )}
+
+                            <br>
+
+                            <strong>
+                                Refill date:
+                            </strong>
+
+                            ${escapeHtml(
+                                String(
+                                    refill.refill_due_date ??
+                                    "Not available"
+                                )
+                            )}
+
+                            <br>
+
+                            <span class="status ${statusClass}">
+
+                                ${escapeHtml(status)}
+
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }
+        );
+
+    }
+
+
+    html += `
+
+        </div>
+
+    `;
+
+
+    container.innerHTML =
+        html;
+
+}
+
+
+
+/* ============================================================
+   DISPLAY ORDER
+============================================================ */
+
+function displayOrder(
+    workflow
+) {
+
+    const container =
+        document.getElementById(
+            "orderContainer"
+        );
+
+
+    const orders =
+        workflow.orders || [];
+
+
+    let orderList =
+        Array.isArray(orders)
+            ? orders
+            : [];
+
+
+    /*
+       If orders are inside
+       the final workflow step.
+    */
+
+    if (!orderList.length) {
+
+        const steps =
+            workflow.steps || [];
+
+
+        const orderStep =
+            steps.find(
+                step => {
+
+                    const agentName =
+                        String(
+                            step.agent || ""
+                        );
+
+
+                    return (
+                        agentName.includes(
+                            "Notification"
+                        ) ||
+                        agentName.includes(
+                            "Order"
+                        )
+                    );
+
+                }
+            );
+
+
+        if (
+            orderStep &&
+            Array.isArray(
+                orderStep.result
+            )
+        ) {
+
+            orderList =
+                orderStep.result;
+
+        }
+
+    }
+
+
+    const createdOrders = [];
+
+
+    orderList.forEach(
+        item => {
+
+            const result =
+                item.result || item;
+
+
+            if (
+                result.status ===
+                "ORDER_CREATED"
+            ) {
+
+                createdOrders.push(
+                    result
+                );
+
+            }
+
+        }
+    );
+
+
+    /*
+       No order yet.
+    */
+
+    if (!createdOrders.length) {
+
+        return;
+
+    }
+
+
+    let html = `
+
+        <div class="card">
+
+            <h2>Order Medicine</h2>
+
+            <p class="muted">
+
+                Your refill is ready.
+                Review the order before placing it.
+
+            </p>
+
+    `;
+
+
+    createdOrders.forEach(
+        order => {
+
+            const quantity =
+                Number(
+                    order.quantity || 0
+                );
+
+
+            const price =
+                Number(
+                    order.price_per_unit || 0
+                );
+
+
+            const total =
+                Number(
+                    order.total_price ||
+                    quantity * price
+                );
+
+
+            const orderData = {
+
+                medicine_name:
+                    order.medicine_name,
+
+                quantity:
+                    quantity,
+
+                price:
+                    price,
+
+                total:
+                    total,
+
+                order_id:
+                    order.order_id
+
+            };
+
+
+            html += `
+
+                <div class="order-box">
+
+                    <div class="order-row">
+
+                        <span>
+                            Medicine
+                        </span>
+
+                        <strong>
+                            ${escapeHtml(
+                                order.medicine_name ||
+                                "Medicine"
+                            )}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="order-row">
+
+                        <span>
+                            Quantity
+                        </span>
+
+                        <strong>
+                            ${quantity}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="order-row">
+
+                        <span>
+                            Price per unit
+                        </span>
+
+                        <strong>
+                            ₹${price.toFixed(2)}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="order-row">
+
+                        <span>
+                            Order reference
+                        </span>
+
+                        <strong>
+                            #${escapeHtml(
+                                String(
+                                    order.order_id ||
+                                    "SIMULATED"
+                                )
+                            )}
+                        </strong>
+
+                    </div>
+
+
+                    <div class="total">
+
+                        Total:
+                        ₹${total.toFixed(2)}
+
+                    </div>
+
+
+                    <button
+                        class="primary-btn"
+                        onclick='placeOrder(${JSON.stringify(
+                            orderData
+                        )})'
+                    >
+
+                        Place Order
+
+                    </button>
+
+                </div>
+
+            `;
+
+        }
+    );
+
+
+    html += `
+
+        </div>
+
+    `;
+
+
+    container.innerHTML =
+        html;
+
+}
+
+
+
+/* ============================================================
+   PLACE ORDER
+============================================================ */
+
+function placeOrder(
+    order
+) {
+
+    const container =
+        document.getElementById(
+            "paymentContainer"
+        );
+
+
+    container.innerHTML = `
+
+        <div class="card">
+
+            <h2>Payment</h2>
+
+            <div class="order-box">
+
+                <div class="order-row">
+
+                    <span>
+                        Medicine
+                    </span>
+
+                    <strong>
+                        ${escapeHtml(
+                            order.medicine_name
+                        )}
+                    </strong>
+
+                </div>
+
+
+                <div class="order-row">
+
+                    <span>
+                        Quantity
+                    </span>
+
+                    <strong>
+                        ${order.quantity}
+                    </strong>
+
+                </div>
+
+
+                <div class="total">
+
+                    Amount to Pay:
+                    ₹${Number(
+                        order.total
+                    ).toFixed(2)}
+
+                </div>
+
+
+                <p
+                    class="muted"
+                    style="margin-top:12px;"
+                >
+
+                    This is a simulated payment
+                    for the project prototype.
+                    No real money will be charged.
+
+                </p>
+
+
+                <button
+                    class="pay-btn"
+                    onclick='payNow(${JSON.stringify(
+                        order
+                    )})'
+                >
+
+                    Pay Now
+                    ₹${Number(
+                        order.total
+                    ).toFixed(2)}
+
+                </button>
+
+            </div>
+
+        </div>
+
+    `;
+
+
+    container.scrollIntoView({
+        behavior: "smooth"
+    });
+
+}
+
+
+
+/* ============================================================
+   PAY NOW
+============================================================ */
+
+function payNow(
+    order
+) {
+
+    const container =
+        document.getElementById(
+            "paymentContainer"
+        );
+
+
+    container.innerHTML = `
+
+        <div class="card">
+
+            <div class="success-box">
+
+                <h2>
+                    ✓ Order Confirmed
+                </h2>
+
+                <p>
+                    Your refill order has been
+                    successfully confirmed.
+                </p>
+
+                <br>
+
+
+                <p>
+
+                    <strong>
+                        ${escapeHtml(
+                            order.medicine_name
+                        )}
+                    </strong>
+
+                </p>
+
+
+                <p>
+
+                    Quantity:
+                    ${order.quantity}
+
+                </p>
+
+
+                <p>
+
+                    Amount Paid:
+                    ₹${Number(
+                        order.total
+                    ).toFixed(2)}
+
+                </p>
+
+
+                <br>
+
+
+                <p>
+
+                    Order Reference:
+                    <strong>
+                        #${escapeHtml(
+                            String(
+                                order.order_id ||
+                                "SIMULATED"
+                            )
+                        )}
+                    </strong>
+
+                </p>
+
+
+                <br>
+
+
+                <p class="muted">
+
+                    This is a simulated order and
+                    payment for the project prototype.
+                    No real pharmacy order was placed.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    `;
+
+
+    container.scrollIntoView({
+        behavior: "smooth"
+    });
+
+}
+
+
+
+/* ============================================================
+   FAILURE
+============================================================ */
+
+function showFailure(
+    title,
+    message
+) {
+
+    document
+        .getElementById("loading")
+        .classList
+        .add("hidden");
+
+
+    document
+        .getElementById(
+            "prescriptionContainer"
+        )
+        .innerHTML = `
+
+            <div class="card">
+
+                <div class="warning-box">
+
+                    <h2>
+                        ${escapeHtml(title)}
+                    </h2>
+
+                    <p>
+                        ${escapeHtml(message)}
+                    </p>
+
+                    <br>
+
+                    <p class="muted">
+
+                        The system stopped safely
+                        because the information could
+                        not be processed reliably.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        `;
+
+}
+
+
+
+/* ============================================================
+   HTML ESCAPE
+============================================================ */
+
+function escapeHtml(
+    value
+) {
+
+    return String(
+        value ?? ""
+    )
+    .replace(
+        /&/g,
+        "&amp;"
+    )
+    .replace(
+        /</g,
+        "&lt;"
+    )
+    .replace(
+        />/g,
+        "&gt;"
+    )
+    .replace(
+        /"/g,
+        "&quot;"
+    )
+    .replace(
+        /'/g,
+        "&#039;"
+    );
+
+}
+
+
+
+/* ============================================================
+   START
+============================================================ */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    startWorkflow
+);
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MediCare+ | Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:#f4f6fa;
+  color:#182033;
+  font-family:Inter,Arial,sans-serif;
+}
+
+.phone{
+  max-width:430px;
+  min-height:100vh;
+  margin:auto;
+  background:#f9fafc;
+  padding:22px 18px 105px;
+}
+
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:20px;
+}
+
+.small{
+  font-size:13px;
+  color:#7c8494;
+}
+
+.name{
+  font-size:25px;
+  font-weight:750;
+  margin-top:3px;
+}
+
+.profile{
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  background:#e8edff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  color:#4f6ff5;
+}
+
+.alert{
+  background:#edf3ff;
+  border-radius:18px;
+  padding:17px;
+  margin-bottom:20px;
+}
+
+.alert b{
+  display:block;
+  margin-bottom:5px;
+}
+
+.alert span{
+  font-size:13px;
+  color:#687386;
+  line-height:1.4;
+}
+
+.section-title{
+  font-size:18px;
+  font-weight:750;
+  margin:22px 0 12px;
+}
+
+.upload-card{
+  background:white;
+  border:1px solid #edf0f5;
+  border-radius:17px;
+  padding:22px 18px;
+  text-align:center;
+  box-shadow:0 3px 12px rgba(20,30,50,.04);
+}
+
+.upload-icon{
+  font-size:42px;
+  margin-bottom:10px;
+}
+
+.upload-card strong{
+  display:block;
+  font-size:16px;
+  margin-bottom:7px;
+}
+
+.upload-card p{
+  font-size:13px;
+  color:#737c8c;
+  line-height:1.5;
+  margin:0 0 16px;
+}
+
+.primary{
+  width:100%;
+  border:0;
+  border-radius:12px;
+  padding:13px;
+  background:#4f6ff5;
+  color:white;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.info{
+  background:#fff;
+  border:1px solid #edf0f5;
+  border-radius:17px;
+  padding:16px;
+  margin-top:14px;
+}
+
+.info-title{
+  font-weight:700;
+  margin-bottom:6px;
+}
+
+.info-text{
+  font-size:13px;
+  color:#737c8c;
+  line-height:1.5;
+}
+
+.actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:11px;
+}
+
+.action{
+  background:white;
+  border:1px solid #edf0f5;
+  border-radius:15px;
+  padding:16px;
+  cursor:pointer;
+}
+
+.action strong{
+  display:block;
+  font-size:14px;
+  margin-top:9px;
+}
+
+.action span{
+  font-size:12px;
+  color:#818998;
+}
+
+.nav{
+  position:fixed;
+  bottom:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:100%;
+  max-width:430px;
+  background:white;
+  border-top:1px solid #e8ebf0;
+  padding:12px 18px;
+  display:flex;
+  justify-content:space-around;
+}
+
+.nav button{
+  background:none;
+  border:0;
+  color:#7a8290;
+  font-size:12px;
+  cursor:pointer;
+}
+
+.nav .selected{
+  color:#4f6ff5;
+  font-weight:700;
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+
+  <div class="top">
+    <div>
+      <div class="small">Good morning,</div>
+      <div class="name" id="userName">User</div>
+    </div>
+
+    <div class="profile" id="initial">U</div>
+  </div>
+
+
+  <div class="alert">
+    <b id="alertTitle">Welcome to MediCare+</b>
+    <span id="alertText">
+      Upload a new prescription to start your refill journey.
+    </span>
+  </div>
+
+
+  <div class="section-title">Prescription</div>
+
+  <div class="upload-card">
+
+    <div class="upload-icon">📷</div>
+
+    <strong>Upload a new prescription</strong>
+
+    <p>
+      Your prescription will be analyzed by the Prescription Understanding Agent.
+      Medicine details will appear after the upload is processed.
+    </p>
+
+    <button class="primary"
+            onclick="location.href='/frontend/upload.html'">
+      Upload Prescription
+    </button>
+
+  </div>
+
+
+  <div class="info">
+
+    <div class="info-title">
+      🔒 Your prescription workflow
+    </div>
+
+    <div class="info-text">
+      Upload → Extract medicines → Policy check → Pharmacist verification
+      → Refill tracking → User confirmation → Mock order
+    </div>
+
+  </div>
+
+
+  <div class="section-title">Quick actions</div>
+
+  <div class="actions">
+
+    <div class="action"
+         onclick="location.href='/frontend/upload.html'">
+
+      📄
+
+      <strong>New Prescription</strong>
+
+      <span>Upload and analyze</span>
+
+    </div>
+
+
+    <div class="action"
+         onclick="logout()">
+
+      ⇥
+
+      <strong>Logout</strong>
+
+      <span>Exit MediCare+</span>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<div class="nav">
+
+  <button class="selected">
+    ⌂<br>Home
+  </button>
+
+  <button onclick="location.href='/frontend/upload.html'">
+    ＋<br>Upload
+  </button>
+
+  <button onclick="logout()">
+    ⇥<br>Logout
+  </button>
+
+</div>
+
+
+<script>
+
+const user =
+  JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+
+
+if(!user){
+
+  location.href='/frontend/index.html';
+
+}else{
+
+  document.getElementById('userName').textContent =
+    user.name || 'User';
+
+  document.getElementById('initial').textContent =
+    (user.name || 'U').charAt(0).toUpperCase();
+
+}
+
+
+/*
+  IMPORTANT:
+  The dashboard intentionally does NOT call
+  /users/<id>/refills.
+
+  This prevents old medicines stored in the database
+  from appearing before a new prescription is uploaded.
+*/
+
+
+function logout(){
+
+  localStorage.removeItem('loggedInUser');
+
+  localStorage.removeItem('user_id');
+
+  localStorage.removeItem('user_name');
+
+  localStorage.removeItem('prescriptionResult');
+
+  location.href='/frontend/index.html';
+
+}
+
+</script>
+
+</body>
+</html>

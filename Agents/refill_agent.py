@@ -1,219 +1,145 @@
-import sys
-import os
 
-# Add the project root folder to Python's path
-sys.path.append(
-    os.path.dirname(
-        os.path.dirname(
-            os.path.abspath(__file__)
-        )
-    )
-)
+from datetime import date
 
 from Database.database_functions import (
     get_complete_refill_information,
-    get_refill_information_by_prescription
+    get_refill_information_by_prescription,
+    get_ordered_medicine_ids
 )
-
-from datetime import datetime
 
 
 def refill_agent(user_id, prescription_id=None):
-    """
-    Refill Management Agent
 
-    Checks medicine refill information and determines:
-    - Remaining quantity
-    - Refill due date
-    - Refill status
-    - Which medicines need attention
-
-    If prescription_id is provided, only medicines
-    belonging to that prescription are checked.
-    """
-
-    # --------------------------------------------------
-    # Get refill information
-    # --------------------------------------------------
-
+    # Get medicine refill information
     if prescription_id is not None:
-
-        refill_information = get_refill_information_by_prescription(
+        rows = get_refill_information_by_prescription(
             prescription_id
         )
-
     else:
+        rows = get_complete_refill_information(user_id)
 
-        # Keep the old user-level functionality
-        refill_information = get_complete_refill_information(
-            user_id
-        )
+    # Get medicines for which an order has already been placed
+    ordered_medicine_ids = get_ordered_medicine_ids(
+        user_id,
+        prescription_id
+    )
 
-    # --------------------------------------------------
-    # Check if refill information exists
-    # --------------------------------------------------
+    today = date.today()
 
-    if not refill_information:
+    medicines = []
+    medicines_needing_refill = []
 
-        return {
-            "status": "NO_REFILL_DATA",
-            "message": "No refill information found for this prescription.",
-            "refills": []
-        }
-
-    refills = []
-
-    # --------------------------------------------------
-    # Process each medicine
-    # --------------------------------------------------
-
-    for record in refill_information:
+    for row in rows:
 
         (
             user_name,
             medicine_name,
-            prescribed_quantity,
+            quantity,
             dosage,
             frequency,
             quantity_used,
             remaining_quantity,
             refill_due_date,
-            refill_status
-        ) = record
+            old_status
+        ) = row[:9]
 
-        # If a medicine does not have refill information yet
-        if refill_due_date is None:
+        # Medicine ID is the tenth field
+        medicine_id = row[9] if len(row) > 9 else None
 
-            refills.append({
-                "medicine_name": medicine_name,
-                "prescribed_quantity": prescribed_quantity,
-                "dosage": dosage,
-                "frequency": frequency,
-                "quantity_used": quantity_used,
-                "remaining_quantity": remaining_quantity,
-                "refill_due_date": None,
-                "days_until_refill": None,
-                "status": "NO REFILL DATA"
-            })
+        # Convert quantities safely
+        try:
+            quantity = int(quantity or 0)
+        except (ValueError, TypeError):
+            quantity = 0
 
-            continue
+        try:
+            quantity_used = int(quantity_used or 0)
+        except (ValueError, TypeError):
+            quantity_used = 0
 
-        # --------------------------------------------------
-        # Calculate days until refill
-        # --------------------------------------------------
+        try:
+            remaining_quantity = int(
+                remaining_quantity
+                if remaining_quantity is not None
+                else quantity - quantity_used
+            )
+        except (ValueError, TypeError):
+            remaining_quantity = quantity - quantity_used
 
-        due_date = datetime.strptime(
-            refill_due_date,
-            "%Y-%m-%d"
-        ).date()
+        days_until_due = None
 
-        today = datetime.today().date()
+        # Check whether an order already exists
+        if medicine_id in ordered_medicine_ids:
 
-        days_until_refill = (
-            due_date - today
-        ).days
+            status = "ORDERED"
 
-        # --------------------------------------------------
-        # Determine refill status
-        # --------------------------------------------------
+        elif not refill_due_date:
 
-        if days_until_refill < 0:
-
-            status = "OVERDUE"
-
-        elif days_until_refill <= 3:
-
-            status = "DUE SOON"
+            status = "NO REFILL TRACKING"
 
         else:
 
-            status = "NOT DUE"
+            try:
+                due_date = date.fromisoformat(
+                    str(refill_due_date)
+                )
 
-        # --------------------------------------------------
-        # Store medicine refill information
-        # --------------------------------------------------
+                days_until_due = (
+                    due_date - today
+                ).days
 
-        refills.append({
+                if remaining_quantity <= 0 or days_until_due < 0:
+
+                    status = "OVERDUE"
+
+                elif days_until_due == 0:
+
+                    status = "DUE SOON"
+
+                else:
+
+                    status = "NOT DUE"
+
+            except (ValueError, TypeError):
+
+                status = "NO REFILL TRACKING"
+
+        # Create medicine information
+        medicine = {
+            "medicine_id": medicine_id,
+            "user_name": user_name,
             "medicine_name": medicine_name,
-            "prescribed_quantity": prescribed_quantity,
+            "quantity": quantity,
             "dosage": dosage,
             "frequency": frequency,
             "quantity_used": quantity_used,
             "remaining_quantity": remaining_quantity,
             "refill_due_date": refill_due_date,
-            "days_until_refill": days_until_refill,
+            "days_until_due": days_until_due,
             "status": status
-        })
+        }
 
-    # --------------------------------------------------
-    # Find medicines requiring refill
-    # --------------------------------------------------
+        medicines.append(medicine)
 
-    medicines_needing_refill = []
+        # Only un-ordered medicines needing a refill
+        # should appear in the pending refill list
+        if status in ["DUE SOON", "OVERDUE"]:
 
-    for refill in refills:
+            medicines_needing_refill.append(medicine)
 
-        if refill["status"] in [
-            "DUE SOON",
-            "OVERDUE"
-        ]:
-
-            medicines_needing_refill.append(
-                refill["medicine_name"]
-            )
-
-    # --------------------------------------------------
-    # Determine overall status
-    # --------------------------------------------------
-
+    # Determine overall refill status
     if medicines_needing_refill:
 
-        overall_status = "REFILL_REQUIRED"
-
-        message = (
-            "One or more medicines are due for refill "
-            "or will be due soon."
-        )
+        overall_status = "REFILL REQUIRED"
 
     else:
 
-        overall_status = "NO_REFILL_REQUIRED"
-
-        message = (
-            "No medicines currently require a refill."
-        )
-
-    # --------------------------------------------------
-    # Return Agent 3 result
-    # --------------------------------------------------
+        overall_status = "ALL MEDICINES ON TRACK"
 
     return {
-        "status": overall_status,
-        "message": message,
-        "user_name": user_name,
+        "user_id": user_id,
         "prescription_id": prescription_id,
-        "refills": refills,
+        "overall_status": overall_status,
+        "medicines": medicines,
         "medicines_needing_refill": medicines_needing_refill
     }
-
-
-# --------------------------------------------------
-# DIRECT TEST
-# --------------------------------------------------
-
-if __name__ == "__main__":
-
-    # Alex Morgan's user ID
-    user_id = 1
-
-    # Prescription containing the OCR medicines
-    prescription_id = 13
-
-    result = refill_agent(
-        user_id=user_id,
-        prescription_id=prescription_id
-    )
-
-    print("\n--- REFILL AGENT RESULT ---")
-
-    print(result)

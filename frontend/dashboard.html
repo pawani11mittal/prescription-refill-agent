@@ -1,191 +1,213 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MediCare+ | Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediCare+ | Refill Dashboard</title>
 
 <style>
-*{box-sizing:border-box}
+* { box-sizing: border-box; }
 
-body{
-  margin:0;
-  background:#f4f6fa;
-  color:#182033;
-  font-family:Inter,Arial,sans-serif;
+body {
+    margin: 0;
+    background: #f4f6fa;
+    color: #182033;
+    font-family: Arial, sans-serif;
 }
 
-.phone{
-  max-width:430px;
-  min-height:100vh;
-  margin:auto;
-  background:#f9fafc;
-  padding:22px 18px 105px;
+.phone {
+    max-width: 480px;
+    min-height: 100vh;
+    margin: auto;
+    background: #f9fafc;
+    padding: 22px 18px 105px;
 }
 
-.top{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-bottom:20px;
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
 }
 
-.small{
-  font-size:13px;
-  color:#7c8494;
+.small { font-size: 13px; color: #7c8494; }
+
+.name {
+    font-size: 25px;
+    font-weight: 700;
+    margin-top: 4px;
 }
 
-.name{
-  font-size:25px;
-  font-weight:750;
-  margin-top:3px;
+.profile {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #e8edff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #4f6ff5;
 }
 
-.profile{
-  width:44px;
-  height:44px;
-  border-radius:50%;
-  background:#e8edff;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:700;
-  color:#4f6ff5;
+.alert {
+    background: #edf3ff;
+    border-radius: 18px;
+    padding: 17px;
+    margin-bottom: 20px;
 }
 
-.alert{
-  background:#edf3ff;
-  border-radius:18px;
-  padding:17px;
-  margin-bottom:20px;
+.alert b { display: block; margin-bottom: 5px; }
+
+.alert span {
+    font-size: 13px;
+    color: #687386;
+    line-height: 1.4;
 }
 
-.alert b{
-  display:block;
-  margin-bottom:5px;
+.section-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 22px 0 12px;
 }
 
-.alert span{
-  font-size:13px;
-  color:#687386;
-  line-height:1.4;
+.prescription-box, .card, .order-card {
+    background: white;
+    border: 1px solid #edf0f5;
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 12px;
 }
 
-.section-title{
-  font-size:18px;
-  font-weight:750;
-  margin:22px 0 12px;
+.muted, .details {
+    font-size: 13px;
+    color: #737c8c;
+    line-height: 1.5;
+    margin-top: 6px;
 }
 
-.upload-card{
-  background:white;
-  border:1px solid #edf0f5;
-  border-radius:17px;
-  padding:22px 18px;
-  text-align:center;
-  box-shadow:0 3px 12px rgba(20,30,50,.04);
+.row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
 }
 
-.upload-icon{
-  font-size:42px;
-  margin-bottom:10px;
+.med { font-weight: 700; }
+
+.badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: 20px;
+    background: #fff2d9;
+    color: #a96a00;
+    white-space: nowrap;
 }
 
-.upload-card strong{
-  display:block;
-  font-size:16px;
-  margin-bottom:7px;
+.badge.green { background: #e9f8ef; color: #277448; }
+.badge.red { background: #fff0f0; color: #a33a3a; }
+
+.order-panel {
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px solid #edf0f5;
 }
 
-.upload-card p{
-  font-size:13px;
-  color:#737c8c;
-  line-height:1.5;
-  margin:0 0 16px;
+.quantity-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
 }
 
-.primary{
-  width:100%;
-  border:0;
-  border-radius:12px;
-  padding:13px;
-  background:#4f6ff5;
-  color:white;
-  font-size:14px;
-  font-weight:700;
-  cursor:pointer;
+.step {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #dce2eb;
+    border-radius: 10px;
+    background: #f7f8fb;
+    font-size: 20px;
+    cursor: pointer;
 }
 
-.info{
-  background:#fff;
-  border:1px solid #edf0f5;
-  border-radius:17px;
-  padding:16px;
-  margin-top:14px;
+.qty {
+    min-width: 28px;
+    text-align: center;
+    font-weight: 700;
 }
 
-.info-title{
-  font-weight:700;
-  margin-bottom:6px;
+.total {
+    font-weight: 700;
+    font-size: 16px;
+    margin: 10px 0;
 }
 
-.info-text{
-  font-size:13px;
-  color:#737c8c;
-  line-height:1.5;
+.mini {
+    width: 100%;
+    border: 0;
+    border-radius: 11px;
+    padding: 12px;
+    background: #4f6ff5;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
 }
 
-.actions{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:11px;
+.mini:disabled { opacity: .5; cursor: not-allowed; }
+
+.secondary { background: #eef3ff; color: #3f60dd; }
+
+.notice {
+    margin-top: 10px;
+    padding: 11px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    background: #f7f8fb;
+    color: #626c7d;
 }
 
-.action{
-  background:white;
-  border:1px solid #edf0f5;
-  border-radius:15px;
-  padding:16px;
-  cursor:pointer;
+.notice.warn { background: #fff5e4; color: #966100; }
+.notice.success { background: #e9f8ef; color: #277448; }
+
+.empty, .loading {
+    font-size: 13px;
+    color: #7c8494;
+    padding: 15px;
+    background: white;
+    border-radius: 15px;
 }
 
-.action strong{
-  display:block;
-  font-size:14px;
-  margin-top:9px;
+.nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: white;
+    border-top: 1px solid #e8ebf0;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-around;
 }
 
-.action span{
-  font-size:12px;
-  color:#818998;
+.nav button {
+    background: none;
+    border: 0;
+    color: #7a8290;
+    font-size: 12px;
+    cursor: pointer;
 }
 
-.nav{
-  position:fixed;
-  bottom:0;
-  left:50%;
-  transform:translateX(-50%);
-  width:100%;
-  max-width:430px;
-  background:white;
-  border-top:1px solid #e8ebf0;
-  padding:12px 18px;
-  display:flex;
-  justify-content:space-around;
-}
+.nav .selected { color: #4f6ff5; font-weight: 700; }
 
-.nav button{
-  background:none;
-  border:0;
-  color:#7a8290;
-  font-size:12px;
-  cursor:pointer;
-}
+.history-line { font-size: 13px; line-height: 1.6; }
 
-.nav .selected{
-  color:#4f6ff5;
-  font-weight:700;
-}
+.pay-note { font-size: 12px; color: #7b8494; margin-top: 8px; }
 </style>
 </head>
 
@@ -193,151 +215,599 @@ body{
 
 <div class="phone">
 
-  <div class="top">
-    <div>
-      <div class="small">Good morning,</div>
-      <div class="name" id="userName">User</div>
+    <div class="top">
+        <div>
+            <div class="small">Good morning,</div>
+            <div class="name" id="userName">User</div>
+        </div>
+        <div class="profile" id="initial">U</div>
     </div>
 
-    <div class="profile" id="initial">U</div>
-  </div>
+    <div class="alert">
+        <b id="alertTitle">Your medicine dashboard</b>
+        <span id="alertText">Loading your latest prescription and refill reminders.</span>
+    </div>
 
+    <div class="section-title">Latest prescription</div>
+    <div id="prescriptionInfo" class="prescription-box">Loading prescription...</div>
 
-  <div class="alert">
-    <b id="alertTitle">Welcome to MediCare+</b>
-    <span id="alertText">
-      Upload a new prescription to start your refill journey.
-    </span>
-  </div>
+    <div class="section-title">My medicines</div>
+    <div id="medicineList">
+        <div class="loading">Loading medicines...</div>
+    </div>
 
+    <div class="section-title">Pending refills</div>
+    <div id="pendingList">
+        <div class="loading">Checking refill dates...</div>
+    </div>
 
-  <div class="section-title">Prescription</div>
+    <div class="section-title">Order history</div>
+    <div id="historyList">
+        <div class="loading">Loading orders...</div>
+    </div>
 
-  <div class="upload-card">
+    <div class="section-title">Quick actions</div>
 
-    <div class="upload-icon">📷</div>
-
-    <strong>Upload a new prescription</strong>
-
-    <p>
-      Your prescription will be analyzed by the Prescription Understanding Agent.
-      Medicine details will appear after the upload is processed.
-    </p>
-
-    <button class="primary"
+    <div class="prescription-box">
+        <button class="mini secondary"
             onclick="location.href='/frontend/upload.html'">
-      Upload Prescription
-    </button>
+            + Upload new prescription
+        </button>
 
-  </div>
+        <div style="height:8px"></div>
 
-
-  <div class="info">
-
-    <div class="info-title">
-      🔒 Your prescription workflow
+        <button class="mini secondary" onclick="refreshAll()">
+            Refresh dashboard
+        </button>
     </div>
-
-    <div class="info-text">
-      Upload → Extract medicines → Policy check → Pharmacist verification
-      → Refill tracking → User confirmation → Mock order
-    </div>
-
-  </div>
-
-
-  <div class="section-title">Quick actions</div>
-
-  <div class="actions">
-
-    <div class="action"
-         onclick="location.href='/frontend/upload.html'">
-
-      📄
-
-      <strong>New Prescription</strong>
-
-      <span>Upload and analyze</span>
-
-    </div>
-
-
-    <div class="action"
-         onclick="logout()">
-
-      ⇥
-
-      <strong>Logout</strong>
-
-      <span>Exit MediCare+</span>
-
-    </div>
-
-  </div>
 
 </div>
-
 
 <div class="nav">
-
-  <button class="selected">
-    ⌂<br>Home
-  </button>
-
-  <button onclick="location.href='/frontend/upload.html'">
-    ＋<br>Upload
-  </button>
-
-  <button onclick="logout()">
-    ⇥<br>Logout
-  </button>
-
+    <button class="selected">⌂<br>Home</button>
+    <button onclick="location.href='/frontend/upload.html'">＋<br>Upload</button>
+    <button onclick="logout()">⇥<br>Logout</button>
 </div>
-
 
 <script>
 
-const user =
-  JSON.parse(localStorage.getItem('loggedInUser') || 'null');
+// USER INFORMATION
 
+const user = JSON.parse(localStorage.getItem('loggedInUser') || 'null');
 
-if(!user){
+const userId = user
+    ? Number(user.user_id || user.id || localStorage.getItem('user_id'))
+    : Number(localStorage.getItem('user_id'));
 
-  location.href='/frontend/index.html';
+const quantities = {};
+const unitPrices = {};
+const ordering = {};
 
-}else{
+if (!user || !userId || Number.isNaN(userId)) {
+    location.href = '/frontend/index.html';
+} else {
+    const userName = user.name || localStorage.getItem('user_name') || 'User';
 
-  document.getElementById('userName').textContent =
-    user.name || 'User';
+    document.getElementById('userName').textContent = userName;
+    document.getElementById('initial').textContent = userName.charAt(0).toUpperCase();
 
-  document.getElementById('initial').textContent =
-    (user.name || 'U').charAt(0).toUpperCase();
-
+    refreshAll();
 }
 
 
-/*
-  IMPORTANT:
-  The dashboard intentionally does NOT call
-  /users/<id>/refills.
+// LOGOUT
 
-  This prevents old medicines stored in the database
-  from appearing before a new prescription is uploaded.
-*/
+function logout() {
+    localStorage.removeItem('loggedInUser');
+    localStorage.removeItem('user_id');
+    localStorage.removeItem('user_name');
+    location.href = '/frontend/index.html';
+}
 
 
-function logout(){
+// HELPERS
 
-  localStorage.removeItem('loggedInUser');
+function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    }[c]));
+}
 
-  localStorage.removeItem('user_id');
+function money(value) {
+    return '₹' + Number(value || 0).toFixed(2);
+}
 
-  localStorage.removeItem('user_name');
+function normaliseStatus(value) {
+    return String(value || '').trim().toUpperCase();
+}
 
-  localStorage.removeItem('prescriptionResult');
 
-  location.href='/frontend/index.html';
+// IMPORTANT FIX: CHECK BOTH VERIFICATION FIELDS
 
+function isPrescriptionVerified(medicine) {
+
+    const status = normaliseStatus(medicine.verification_status);
+
+    const value = medicine.prescription_verified;
+
+    return (
+        value === true ||
+        value === 1 ||
+        String(value).trim().toLowerCase() === 'true' ||
+        status === 'VERIFIED'
+    );
+}
+
+
+async function getJson(url) {
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (!response.ok || data.success === false) {
+        throw new Error(data.message || 'Request failed');
+    }
+
+    return data;
+}
+
+
+// REFRESH DASHBOARD
+
+async function refreshAll() {
+    await Promise.all([
+        loadMedicines(),
+        loadHistory()
+    ]);
+}
+
+
+// LOAD MEDICINES
+
+async function loadMedicines() {
+
+    const list = document.getElementById('medicineList');
+    const pending = document.getElementById('pendingList');
+
+    list.innerHTML = '<div class="loading">Loading medicines...</div>';
+    pending.innerHTML = '<div class="loading">Checking refill dates...</div>';
+
+    try {
+
+        const data = await getJson('/users/' + userId + '/refills');
+
+        const rows = data.refill_information || [];
+
+        if (!rows.length) {
+
+            document.getElementById('prescriptionInfo').textContent =
+                'No prescription found. Upload a prescription to begin.';
+
+            list.innerHTML = '<div class="empty">No medicines found yet.</div>';
+            pending.innerHTML = '<div class="empty">No pending refills.</div>';
+
+            document.getElementById('alertTitle').textContent = 'Welcome to MediCare+';
+            document.getElementById('alertText').textContent =
+                'Upload a prescription to start medicine tracking.';
+
+            return;
+        }
+
+        const prescription = rows[0];
+
+        document.getElementById('prescriptionInfo').innerHTML =
+            '<strong>Prescription #' + esc(prescription.prescription_id) +
+            '</strong> · ' + esc(prescription.verification_status) +
+            '<div class="muted">Valid until ' +
+            esc(prescription.expiry_date || 'Not provided') +
+            '</div>';
+
+        list.innerHTML = '';
+
+        let due = [];
+
+        rows.forEach(medicine => {
+
+            const status = normaliseStatus(medicine.status);
+
+            const ordered =
+                medicine.is_ordered === true ||
+                medicine.is_ordered === 1 ||
+                String(medicine.is_ordered).toLowerCase() === 'true' ||
+                status === 'ORDERED';
+
+            const isDue =
+                status === 'DUE SOON' ||
+                status === 'OVERDUE';
+
+            if (isDue && !ordered) {
+                due.push(medicine);
+            }
+
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            let badgeClass = 'green';
+
+            if (status === 'OVERDUE') {
+                badgeClass = 'red';
+            } else if (status === 'DUE SOON') {
+                badgeClass = '';
+            }
+
+            const badgeText = ordered ? 'ORDERED' : status;
+
+            card.innerHTML =
+                '<div class="row">' +
+                    '<div>' +
+                        '<div class="med">' + esc(medicine.medicine_name) + '</div>' +
+                        '<div class="details">' +
+                            esc(medicine.dosage || '') + ' · ' +
+                            esc(medicine.frequency || 'Frequency unavailable') +
+                            '<br>Remaining: ' +
+                            esc(medicine.remaining_quantity ?? 'Not tracked') +
+                            ' · Expected run-out: ' +
+                            esc(medicine.refill_due_date || 'Not calculated') +
+                        '</div>' +
+                    '</div>' +
+                    '<span class="badge ' + badgeClass + '">' +
+                        esc(badgeText || 'NOT TRACKED') +
+                    '</span>' +
+                '</div>' +
+                (
+                    ordered
+                    ? '<div class="notice success">A refill order has already been placed for this medicine. Check Order History for details.</div>'
+                    : (
+                        !medicine.refill_due_date
+                        ? '<div class="notice">A run-out date cannot be calculated from the frequency written on this prescription.</div>'
+                        : ''
+                    )
+                );
+
+            list.appendChild(card);
+        });
+
+
+        // PENDING REFILLS
+
+        if (!due.length) {
+
+            pending.innerHTML =
+                '<div class="empty">No medicines are due for refill yet. This section will show each medicine separately when its own supply date arrives.</div>';
+
+            document.getElementById('alertTitle').textContent =
+                'Your medicines are on track';
+
+            document.getElementById('alertText').textContent =
+                'Refill reminders are calculated separately for each medicine.';
+
+        } else {
+
+            pending.innerHTML = '';
+
+            due.forEach(medicine => {
+                pending.appendChild(makeOrderCard(medicine));
+            });
+
+            document.getElementById('alertTitle').textContent =
+                due.length + ' medicine(s) need refill attention';
+
+            document.getElementById('alertText').textContent =
+                'Only medicines whose individual refill date has arrived are shown below.';
+        }
+
+    } catch (error) {
+
+        list.innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+        pending.innerHTML = '<div class="empty">Could not load pending refills.</div>';
+
+        document.getElementById('alertTitle').textContent =
+            'Could not load refill data';
+
+        document.getElementById('alertText').textContent =
+            'Please check that the Flask server is running.';
+    }
+}
+
+
+// CREATE ORDER CARD
+
+function makeOrderCard(medicine) {
+
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const id = Number(medicine.medicine_id);
+
+    const defaultQty = Math.max(1, Number(medicine.quantity || 1));
+
+    if (!(id in quantities)) {
+        quantities[id] = defaultQty;
+    }
+
+    const qty = quantities[id];
+
+    const price = Number(medicine.price_per_unit || 0);
+
+    const total = qty * price;
+
+    unitPrices[id] = price;
+
+    const expiryDate = medicine.expiry_date;
+
+    const expired = expiryDate &&
+        new Date(expiryDate + 'T00:00:00') <
+        new Date(new Date().toDateString());
+
+    let body = '';
+
+    // USE THE CORRECT VERIFICATION CHECK
+
+    const verified = isPrescriptionVerified(medicine);
+
+
+    // NOT VERIFIED
+
+    if (!verified) {
+
+        body =
+            '<div class="notice warn">' +
+            'Prescription verification is required before ordering.' +
+            '</div>' +
+
+            '<button class="mini" onclick="verifyPrescription(' +
+            Number(medicine.prescription_id) +
+            ')">Verify prescription (demo)</button>';
+
+    }
+
+    // EXPIRED PRESCRIPTION
+
+    else if (expired) {
+
+        body =
+            '<div class="notice warn">' +
+            'This prescription expired on ' + esc(expiryDate) +
+            '. A refill cannot be placed against an expired prescription. Upload a valid prescription.' +
+            '</div>';
+
+    }
+
+    // ORDERING SECTION
+
+    else {
+
+        body =
+            '<div class="order-panel">' +
+
+                '<div class="details">Choose refill quantity</div>' +
+
+                '<div class="quantity-row">' +
+
+                    '<button class="step" onclick="changeQty(' +
+                    id + ',-1)">−</button>' +
+
+                    '<span class="qty" id="qty-' + id + '">' +
+                    qty + '</span>' +
+
+                    '<button class="step" onclick="changeQty(' +
+                    id + ',1)">+</button>' +
+
+                '</div>' +
+
+                '<div class="details">Price per unit: ' + money(price) + '</div>' +
+
+                '<div class="total" id="total-' + id + '">' +
+                    'Total: ' + money(total) +
+                '</div>' +
+
+                '<button class="mini" id="order-button-' + id +
+                '" onclick="confirmDemoPayment(' + id + ')">' +
+                    'Proceed to demo payment' +
+                '</button>' +
+
+                '<div class="pay-note">Demo only. No real payment will be collected.</div>' +
+
+            '</div>';
+    }
+
+    card.innerHTML =
+        '<div class="row">' +
+            '<div>' +
+                '<div class="med">' + esc(medicine.medicine_name) + '</div>' +
+                '<div class="details">' +
+                    'Expected run-out: ' + esc(medicine.refill_due_date) +
+                    ' · ' + esc(medicine.status) +
+                '</div>' +
+            '</div>' +
+            '<span class="badge red">REFILL DUE</span>' +
+        '</div>' +
+        body;
+
+    return card;
+}
+
+
+// CHANGE QUANTITY
+
+function changeQty(id, delta) {
+
+    if (ordering[id]) return;
+
+    quantities[id] = Math.max(
+        1,
+        Math.min(500, (quantities[id] || 1) + delta)
+    );
+
+    const quantityElement = document.getElementById('qty-' + id);
+    const totalElement = document.getElementById('total-' + id);
+
+    if (quantityElement) {
+        quantityElement.textContent = quantities[id];
+    }
+
+    if (totalElement) {
+        totalElement.textContent =
+            'Total: ' + money((unitPrices[id] || 0) * quantities[id]);
+    }
+}
+
+
+// DEMO VERIFICATION
+
+async function verifyPrescription(id) {
+
+    try {
+
+        const response = await fetch('/verify-prescription/' + id, {
+            method: 'POST'
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Verification failed');
+        }
+
+        alert('Prescription verified successfully.');
+
+        await refreshAll();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+
+// SIMULATED PAYMENT AND ORDER
+
+async function confirmDemoPayment(id) {
+
+    if (ordering[id]) return;
+
+    const qty = quantities[id] || 1;
+    const total = qty * (unitPrices[id] || 0);
+
+    const confirmed = confirm(
+        'Confirm demo payment?\n\n' +
+        'Quantity: ' + qty +
+        '\nTotal: ' + money(total) +
+        '\n\nThis is a simulated payment only.'
+    );
+
+    if (!confirmed) return;
+
+    ordering[id] = true;
+
+    const orderButton = document.getElementById('order-button-' + id);
+
+    if (orderButton) {
+        orderButton.disabled = true;
+        orderButton.textContent = 'Processing order...';
+    }
+
+    try {
+
+        const response = await fetch('/process-refill', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                user_id: userId,
+                medicine_id: id,
+                quantity: qty,
+                order_date: new Date().toISOString().slice(0, 10)
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Order could not be placed');
+        }
+
+        const result = data.process_refill_result || {};
+
+        if (!result.success) {
+            throw new Error(result.message || 'Order could not be placed');
+        }
+
+        alert(
+            'Demo payment successful!\n\n' +
+            'Order ID: ' + result.order_id +
+            '\nMedicine: ' + result.medicine_name +
+            '\nQuantity: ' + result.quantity +
+            '\nTotal: ' + money(result.total_price) +
+            '\n\nThis is a simulated confirmation. No real payment was made.'
+        );
+
+        delete quantities[id];
+
+        await refreshAll();
+
+    } catch (error) {
+
+        alert(error.message);
+
+        if (orderButton) {
+            orderButton.disabled = false;
+            orderButton.textContent = 'Proceed to demo payment';
+        }
+
+    } finally {
+        ordering[id] = false;
+    }
+}
+
+
+// ORDER HISTORY
+
+async function loadHistory() {
+
+    const box = document.getElementById('historyList');
+
+    try {
+
+        const data = await getJson('/users/' + userId + '/refill-orders');
+
+        const orders = data.orders || [];
+
+        if (!orders.length) {
+            box.innerHTML = '<div class="empty">No refill orders placed yet.</div>';
+            return;
+        }
+
+        box.innerHTML = '';
+
+        orders.forEach(order => {
+
+            const card = document.createElement('div');
+            card.className = 'order-card';
+
+            card.innerHTML =
+                '<div class="row">' +
+                    '<strong>' + esc(order.medicine_name) + '</strong>' +
+                    '<span class="badge green">' + esc(order.status) + '</span>' +
+                '</div>' +
+
+                '<div class="history-line">' +
+                    'Order #' + esc(order.order_id) +
+                    ' · ' + esc(order.order_date) +
+                    '<br>Quantity: ' + esc(order.quantity) +
+                    ' · Total: ' + money(order.total_price) +
+                '</div>';
+
+            box.appendChild(card);
+        });
+
+    } catch (error) {
+
+        box.innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+    }
 }
 
 </script>

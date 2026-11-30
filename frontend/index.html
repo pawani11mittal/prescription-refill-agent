@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -173,7 +174,7 @@
     <div id="error" class="error"></div>
 
     <div id="status" class="status">
-        Profile ready. Opening your dashboard...
+        Profile ready. Opening prescription upload...
     </div>
 
     <div class="note">
@@ -181,7 +182,6 @@
     </div>
 
 </div>
-
 
 <script>
 
@@ -199,43 +199,28 @@ function continueToApp() {
     status.style.display = "none";
 
     if (!name || !phone || !email) {
-
         error.textContent =
             "Please enter your name, phone number and email.";
-
         error.style.display = "block";
-
         return;
     }
 
     if (!/^\d{10}$/.test(phone)) {
-
         error.textContent =
             "Please enter a valid 10-digit phone number.";
-
         error.style.display = "block";
-
         return;
     }
 
     if (!/^\S+@\S+\.\S+$/.test(email)) {
-
         error.textContent =
             "Please enter a valid email address.";
-
         error.style.display = "block";
-
         return;
     }
 
     button.disabled = true;
     button.textContent = "Opening...";
-
-    /*
-        Demo user:
-        We use the already-existing database user
-        Alex Morgan with user_id = 1.
-    */
 
     const demoUser = {
         user_id: 1,
@@ -249,38 +234,23 @@ function continueToApp() {
         JSON.stringify(demoUser)
     );
 
-    localStorage.setItem(
-        "user_id",
-        "1"
-    );
-
-    localStorage.setItem(
-        "user_name",
-        name
-    );
+    localStorage.setItem("user_id", "1");
+    localStorage.setItem("user_name", name);
 
     status.style.display = "block";
 
     setTimeout(function () {
-
-        window.location.href =
-            "/frontend/dashboard.html";
-
+        window.location.href = "/frontend/upload.html";
     }, 500);
-
 }
 
-
 document.addEventListener("keydown", function(e) {
-
     if (e.key === "Enter") {
         continueToApp();
     }
-
 });
 
 </script>
 
 </body>
-
 </html>

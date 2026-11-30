@@ -1,3 +1,4 @@
+
 from flask import Flask, request, jsonify, send_from_directory
 import os
 from datetime import datetime, date, timedelta
@@ -43,10 +44,10 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 def user_to_dict(user):
     """
-    Convert the database user tuple into a frontend-friendly object.
+    Convert database user tuple into a frontend-friendly object.
 
-    Expected database order from get_user():
-        user_id, name, phone, email
+    Expected order:
+    user_id, name, phone, email
     """
 
     if user is None:
@@ -76,7 +77,6 @@ def user_to_dict(user):
 
 
 def get_request_json():
-    """Safely return JSON request data."""
 
     data = request.get_json(silent=True)
 
@@ -92,18 +92,22 @@ def get_request_json():
 
 def doses_per_day(frequency):
 
-    text = str(frequency or '').strip().lower()
+    text = str(frequency or "").strip().lower()
 
-    if 'four times daily' in text or '4 times daily' in text:
+    if "four times daily" in text or "4 times daily" in text:
         return 4
 
-    if 'three times daily' in text or '3 times daily' in text:
+    if "three times daily" in text or "3 times daily" in text:
         return 3
 
-    if 'twice daily' in text or '2 times daily' in text:
+    if "twice daily" in text or "2 times daily" in text:
         return 2
 
-    if 'once daily' in text or '1 time daily' in text or text == 'daily':
+    if (
+        "once daily" in text
+        or "1 time daily" in text
+        or text == "daily"
+    ):
         return 1
 
     return None
@@ -113,43 +117,55 @@ def create_refill_tracking(
     user_id,
     prescription_id,
     prescription_date,
+    expiry_date,
     medicine_rows
 ):
+    """
+    Create individual refill tracking for every medicine.
+
+    Run-out dates are calculated from each medicine's
+    quantity and frequency, not prescription expiry.
+    """
 
     created = []
 
-    start = date.fromisoformat(prescription_date)
+    start_date = date.fromisoformat(prescription_date)
 
     for row in medicine_rows:
 
-        doses = doses_per_day(row.get('frequency'))
-        quantity = int(row.get('quantity', 0))
+        doses = doses_per_day(row.get("frequency"))
+
+        quantity = int(row.get("quantity", 0))
 
         if doses is None or quantity <= 0:
             continue
 
-        due = start + timedelta(
-            days=max(1, math.ceil(quantity / doses))
+        days_supply = math.ceil(quantity / doses)
+
+        last_supply_date = (
+            start_date + timedelta(days=days_supply - 1)
         )
 
-        rid = add_refill_record(
+        refill_id = add_refill_record(
             user_id,
-            row['medicine_id'],
+            row["medicine_id"],
             0,
             quantity,
-            due.isoformat(),
-            'NOT DUE'
+            last_supply_date.isoformat(),
+            "NOT DUE"
         )
 
         created.append({
-            'refill_id': rid,
-            'medicine_id': row['medicine_id'],
-            'medicine_name': row['medicine_name'],
-            'quantity': quantity,
-            'quantity_used': 0,
-            'remaining_quantity': quantity,
-            'refill_due_date': due.isoformat(),
-            'status': 'NOT DUE'
+            "refill_id": refill_id,
+            "medicine_id": row["medicine_id"],
+            "medicine_name": row["medicine_name"],
+            "quantity": quantity,
+            "quantity_used": 0,
+            "remaining_quantity": quantity,
+            "estimated_remaining_quantity": quantity,
+            "days_supply": days_supply,
+            "refill_due_date": last_supply_date.isoformat(),
+            "status": "NOT DUE"
         })
 
     return created
@@ -161,6 +177,7 @@ def create_refill_tracking(
 
 @app.route("/", methods=["GET"])
 def home():
+
     return send_from_directory("frontend", "index.html")
 
 
@@ -170,6 +187,7 @@ def home():
 
 @app.route("/frontend/<path:filename>", methods=["GET"])
 def serve_frontend(filename):
+
     return send_from_directory("frontend", filename)
 
 
@@ -179,25 +197,13 @@ def serve_frontend(filename):
 
 @app.route("/login", methods=["POST"])
 def login():
-    """
-    Demo login.
-
-    The user can log in using either:
-        {"name": "Rahul"}
-    or:
-        {"email": "rahul@example.com"}
-
-    No password/authentication system is added because this is a
-    college prototype. The returned user_id is used by the frontend
-    for all later requests.
-    """
 
     data = get_request_json()
 
     if not data:
         return jsonify({
             "success": False,
-            "message": "JSON data is required",
+            "message": "JSON data is required"
         }), 400
 
     name = str(data.get("name", "")).strip()
@@ -206,16 +212,13 @@ def login():
     if not name and not email:
         return jsonify({
             "success": False,
-            "message": "Enter a name or email",
+            "message": "Enter a name or email"
         }), 400
 
-    # First try email when supplied.
+    user = None
+
     if email:
 
-        user = None
-
-        # The existing database helper only exposes get_user by ID,
-        # so search the small demo user set safely.
         for user_id in range(1, 101):
 
             candidate = get_user(user_id)
@@ -232,15 +235,7 @@ def login():
                 user = candidate
                 break
 
-        if user is None:
-            return jsonify({
-                "success": False,
-                "message": "User with this email was not found",
-            }), 404
-
     else:
-
-        user = None
 
         for user_id in range(1, 101):
 
@@ -258,16 +253,17 @@ def login():
                 user = candidate
                 break
 
-        if user is None:
-            return jsonify({
-                "success": False,
-                "message": "User with this name was not found",
-            }), 404
+    if user is None:
+
+        return jsonify({
+            "success": False,
+            "message": "User was not found"
+        }), 404
 
     return jsonify({
         "success": True,
         "message": "Login successful",
-        "user": user_to_dict(user),
+        "user": user_to_dict(user)
     })
 
 
@@ -283,12 +279,12 @@ def get_user_route(user_id):
     if user is None:
         return jsonify({
             "success": False,
-            "message": "User not found",
+            "message": "User not found"
         }), 404
 
     return jsonify({
         "success": True,
-        "user": user_to_dict(user),
+        "user": user_to_dict(user)
     })
 
 
@@ -302,14 +298,14 @@ def get_user_prescriptions_route(user_id):
     if get_user(user_id) is None:
         return jsonify({
             "success": False,
-            "message": "User not found",
+            "message": "User not found"
         }), 404
 
     prescriptions = get_user_prescriptions(user_id)
 
     return jsonify({
         "success": True,
-        "prescriptions": prescriptions,
+        "prescriptions": prescriptions
     })
 
 
@@ -327,7 +323,7 @@ def get_prescription_medicines_route(prescription_id):
 
     return jsonify({
         "success": True,
-        "medicines": medicines,
+        "medicines": medicines
     })
 
 
@@ -342,7 +338,7 @@ def inventory_route(medicine_name):
 
     return jsonify({
         "success": True,
-        "inventory": result,
+        "inventory": result
     })
 
 
@@ -360,7 +356,7 @@ def medicine_availability_route(medicine_name):
 
     return jsonify({
         "success": True,
-        "availability": result,
+        "availability": result
     })
 
 
@@ -374,11 +370,24 @@ def refill_information_route(user_id):
     if get_user(user_id) is None:
         return jsonify({
             "success": False,
-            "message": "User not found",
+            "message": "User not found"
         }), 404
 
     connection = connect_database()
     cursor = connection.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS refill_orders (
+            order_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            medicine_id INTEGER NOT NULL,
+            quantity INTEGER NOT NULL,
+            order_date TEXT,
+            status TEXT,
+            FOREIGN KEY (user_id) REFERENCES users(user_id),
+            FOREIGN KEY (medicine_id) REFERENCES medicines(medicine_id)
+        )
+    """)
 
     cursor.execute(
         """
@@ -386,19 +395,33 @@ def refill_information_route(user_id):
             p.prescription_id,
             p.verification_status,
             p.expiry_date,
+
             m.medicine_id,
             m.medicine_name,
             m.quantity,
             m.dosage,
             m.frequency,
+
             r.refill_id,
             r.quantity_used,
             r.remaining_quantity,
             r.refill_due_date,
-            r.status
+            r.status,
+
+            COALESCE(i.price, 0),
+
+            (
+                SELECT COUNT(*)
+                FROM refill_orders o
+                WHERE o.user_id = p.user_id
+                  AND o.medicine_id = m.medicine_id
+            ) AS ordered_count
+
         FROM prescriptions p
+
         JOIN medicines m
             ON p.prescription_id = m.prescription_id
+
         LEFT JOIN refill_records r
             ON r.refill_id = (
                 SELECT MAX(rr.refill_id)
@@ -406,19 +429,28 @@ def refill_information_route(user_id):
                 WHERE rr.medicine_id = m.medicine_id
                   AND rr.user_id = p.user_id
             )
+
+        LEFT JOIN pharmacy_inventory i
+            ON i.medicine_name = m.medicine_name
+
         WHERE p.user_id = ?
+
           AND p.prescription_id = (
               SELECT MAX(p2.prescription_id)
               FROM prescriptions p2
               WHERE p2.user_id = p.user_id
           )
+
         ORDER BY m.medicine_id
         """,
-        (user_id,),
+        (user_id,)
     )
 
     rows = cursor.fetchall()
+
     connection.close()
+
+    today = date.today()
 
     result = []
 
@@ -426,7 +458,7 @@ def refill_information_route(user_id):
 
         (
             pid,
-            vstatus,
+            verification,
             expiry,
             mid,
             name,
@@ -437,29 +469,177 @@ def refill_information_route(user_id):
             used,
             remaining,
             due,
-            status
+            old_status,
+            price,
+            ordered_count
         ) = row
 
+        days_until_due = None
+
+        if due:
+
+            try:
+                days_until_due = (
+                    date.fromisoformat(due) - today
+                ).days
+
+            except (ValueError, TypeError):
+                days_until_due = None
+
+        # An existing order is recognised regardless
+        # of whether its status is PENDING or CONFIRMED.
+
+        if ordered_count > 0:
+
+            status = "ORDERED"
+
+        elif due is None:
+
+            status = "NO REFILL TRACKING"
+
+        elif remaining is not None and int(remaining) <= 0:
+
+            status = "OVERDUE"
+
+        elif days_until_due is not None and days_until_due < 0:
+
+            status = "OVERDUE"
+
+        elif days_until_due is not None and days_until_due == 0:
+
+            status = "DUE SOON"
+
+        else:
+
+            status = "NOT DUE"
+
         result.append({
+
             "prescription_id": pid,
-            "prescription_verified": vstatus == "VERIFIED",
-            "verification_status": vstatus,
+
+            "prescription_verified": (
+                str(verification or "").upper() == "VERIFIED"
+            ),
+
+            "verification_status": verification,
+
             "expiry_date": expiry,
+
             "medicine_id": mid,
+
             "medicine_name": name,
+
             "quantity": quantity,
+
             "dosage": dosage,
+
             "frequency": frequency,
+
             "refill_id": rid,
+
             "quantity_used": used,
+
             "remaining_quantity": remaining,
+
             "refill_due_date": due,
-            "status": status or "NO REFILL TRACKING"
+
+            "days_until_due": days_until_due,
+
+            "status": status,
+
+            "price_per_unit": price,
+
+            "is_ordered": bool(ordered_count)
+
         })
 
     return jsonify({
         "success": True,
         "refill_information": result
+    })
+
+
+# ============================================================
+# REFILL ORDER HISTORY
+# ============================================================
+
+@app.route(
+    "/users/<int:user_id>/refill-orders",
+    methods=["GET"]
+)
+def refill_order_history_route(user_id):
+
+    if get_user(user_id) is None:
+        return jsonify({
+            "success": False,
+            "message": "User not found"
+        }), 404
+
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS refill_orders (
+            order_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            medicine_id INTEGER NOT NULL,
+            quantity INTEGER NOT NULL,
+            order_date TEXT,
+            status TEXT,
+            FOREIGN KEY (user_id) REFERENCES users(user_id),
+            FOREIGN KEY (medicine_id) REFERENCES medicines(medicine_id)
+        )
+    """)
+
+    cursor.execute(
+        """
+        SELECT
+            o.order_id,
+            m.medicine_name,
+            o.quantity,
+            o.order_date,
+            o.status,
+            i.price,
+            (o.quantity * COALESCE(i.price, 0)) AS total_price
+
+        FROM refill_orders o
+
+        JOIN medicines m
+            ON m.medicine_id = o.medicine_id
+
+        LEFT JOIN pharmacy_inventory i
+            ON i.medicine_name = m.medicine_name
+
+        WHERE o.user_id = ?
+
+        ORDER BY o.order_id DESC
+        """,
+        (user_id,)
+    )
+
+    rows = cursor.fetchall()
+
+    connection.close()
+
+    orders = [
+
+        {
+            "order_id": r[0],
+            "medicine_name": r[1],
+            "quantity": r[2],
+            "order_date": r[3],
+            "status": r[4],
+            "price_per_unit": r[5],
+            "total_price": r[6]
+        }
+
+        for r in rows
+
+    ]
+
+    return jsonify({
+        "success": True,
+        "orders": orders
     })
 
 
@@ -476,14 +656,14 @@ def complete_refill_information_route(user_id):
     if get_user(user_id) is None:
         return jsonify({
             "success": False,
-            "message": "User not found",
+            "message": "User not found"
         }), 404
 
     result = get_complete_refill_information(user_id)
 
     return jsonify({
         "success": True,
-        "complete_refill_information": result,
+        "complete_refill_information": result
     })
 
 
@@ -494,26 +674,21 @@ def complete_refill_information_route(user_id):
 @app.route("/upload-prescription", methods=["POST"])
 def upload_prescription():
 
-    # --------------------------------------------------------
-    # USER
-    # --------------------------------------------------------
-
     user_id = request.form.get("user_id")
 
     if not user_id:
         return jsonify({
             "success": False,
-            "message": "user_id is required",
+            "message": "user_id is required"
         }), 400
 
     try:
         user_id = int(user_id)
 
     except (TypeError, ValueError):
-
         return jsonify({
             "success": False,
-            "message": "user_id must be a number",
+            "message": "user_id must be a number"
         }), 400
 
     user = get_user(user_id)
@@ -521,46 +696,43 @@ def upload_prescription():
     if user is None:
         return jsonify({
             "success": False,
-            "message": "User not found",
+            "message": "User not found"
         }), 404
-
-    # --------------------------------------------------------
-    # DATES
-    # --------------------------------------------------------
 
     prescription_date = request.form.get("prescription_date")
     expiry_date = request.form.get("expiry_date")
 
     if not prescription_date or not expiry_date:
-
         return jsonify({
             "success": False,
-            "message": "prescription_date and expiry_date are required",
+            "message": "prescription_date and expiry_date are required"
         }), 400
 
-    # --------------------------------------------------------
-    # FILE
-    # --------------------------------------------------------
+    try:
 
-    if "prescription" not in request.files:
+        date.fromisoformat(prescription_date)
+        date.fromisoformat(expiry_date)
+
+    except ValueError:
 
         return jsonify({
             "success": False,
-            "message": "Please upload a prescription image",
+            "message": "Please enter valid prescription and expiry dates"
+        }), 400
+
+    if "prescription" not in request.files:
+        return jsonify({
+            "success": False,
+            "message": "Please upload a prescription image"
         }), 400
 
     file = request.files["prescription"]
 
     if not file or file.filename == "":
-
         return jsonify({
             "success": False,
-            "message": "No file selected",
+            "message": "No file selected"
         }), 400
-
-    # --------------------------------------------------------
-    # SAVE IMAGE
-    # --------------------------------------------------------
 
     timestamp = datetime.now().strftime(
         "%Y%m%d_%H%M%S_%f"
@@ -568,23 +740,19 @@ def upload_prescription():
 
     original_name = file.filename
 
-    extension = os.path.splitext(
-        original_name
-    )[1].lower()
+    extension = os.path.splitext(original_name)[1].lower()
 
-    # Keep only common image extensions.
     allowed_extensions = {
         ".png",
         ".jpg",
         ".jpeg",
-        ".webp",
+        ".webp"
     }
 
     if extension not in allowed_extensions:
-
         return jsonify({
             "success": False,
-            "message": "Please upload a PNG, JPG, JPEG, or WEBP image",
+            "message": "Please upload a PNG, JPG, JPEG, or WEBP image"
         }), 400
 
     filename = (
@@ -598,9 +766,7 @@ def upload_prescription():
 
     file.save(file_path)
 
-    # --------------------------------------------------------
     # STEP 1: PRESCRIPTION AGENT
-    # --------------------------------------------------------
 
     prescription_result = prescription_agent(file_path)
 
@@ -610,13 +776,10 @@ def upload_prescription():
             "success": False,
             "message": "Prescription could not be extracted successfully",
             "prescription_agent_result": prescription_result,
-            "saved_image": file_path,
+            "saved_image": file_path
         }), 400
 
-    medicines = prescription_result.get(
-        "medicines",
-        []
-    )
+    medicines = prescription_result.get("medicines", [])
 
     if not medicines:
 
@@ -624,19 +787,17 @@ def upload_prescription():
             "success": False,
             "message": "No medicines were extracted from the prescription",
             "prescription_agent_result": prescription_result,
-            "saved_image": file_path,
+            "saved_image": file_path
         }), 400
 
-    # --------------------------------------------------------
     # STEP 2: CREATE PRESCRIPTION
-    # --------------------------------------------------------
 
     try:
 
         prescription_id = add_prescription(
             user_id,
             prescription_date,
-            expiry_date,
+            expiry_date
         )
 
     except Exception as e:
@@ -645,12 +806,10 @@ def upload_prescription():
             "success": False,
             "message": f"Could not save prescription: {str(e)}",
             "prescription_agent_result": prescription_result,
-            "saved_image": file_path,
+            "saved_image": file_path
         }), 500
 
-    # --------------------------------------------------------
     # STEP 3: ADD MEDICINES
-    # --------------------------------------------------------
 
     added_medicines = []
 
@@ -658,21 +817,10 @@ def upload_prescription():
 
         for medicine in medicines:
 
-            medicine_name = medicine.get(
-                "medicine_name"
-            )
-
-            quantity = medicine.get(
-                "quantity"
-            )
-
-            dosage = medicine.get(
-                "dosage"
-            )
-
-            frequency = medicine.get(
-                "frequency"
-            )
+            medicine_name = medicine.get("medicine_name")
+            quantity = medicine.get("quantity")
+            dosage = medicine.get("dosage")
+            frequency = medicine.get("frequency")
 
             if (
                 not medicine_name
@@ -691,11 +839,17 @@ def upload_prescription():
             )
 
             added_medicines.append({
+
                 "medicine_id": medicine_id,
+
                 "medicine_name": medicine_name,
+
                 "quantity": quantity,
+
                 "dosage": dosage,
-                "frequency": frequency,
+
+                "frequency": frequency
+
             })
 
     except Exception as e:
@@ -705,7 +859,7 @@ def upload_prescription():
             "message": f"Could not save extracted medicines: {str(e)}",
             "prescription_id": prescription_id,
             "prescription_agent_result": prescription_result,
-            "saved_image": file_path,
+            "saved_image": file_path
         }), 500
 
     if not added_medicines:
@@ -715,12 +869,10 @@ def upload_prescription():
             "message": "No valid medicines could be saved",
             "prescription_id": prescription_id,
             "prescription_agent_result": prescription_result,
-            "saved_image": file_path,
+            "saved_image": file_path
         }), 400
 
-    # --------------------------------------------------------
-    # STEP 4: CREATE INITIAL REFILL TRACKING
-    # --------------------------------------------------------
+    # STEP 4: CREATE REFILL TRACKING
 
     try:
 
@@ -728,47 +880,59 @@ def upload_prescription():
             user_id,
             prescription_id,
             prescription_date,
+            expiry_date,
             added_medicines
         )
 
-    except Exception:
+    except Exception as e:
 
-        refill_records_created = []
+        return jsonify({
+            "success": False,
+            "message": (
+                "Prescription and medicines were saved, "
+                "but refill tracking could not be created: "
+                + str(e)
+            ),
+            "prescription_id": prescription_id,
+            "prescription_agent_result": prescription_result,
+            "medicines_added_to_database": added_medicines
+        }), 500
 
-    # --------------------------------------------------------
     # STEP 5: POLICY AGENT
-    # --------------------------------------------------------
 
     try:
 
-        policy_result = policy_agent(
-            prescription_result
-        )
+        policy_result = policy_agent(prescription_result)
 
     except Exception as e:
 
         policy_result = {
             "status": "NEEDS_REVIEW",
-            "message": f"Policy Agent could not complete: {str(e)}",
+            "message": f"Policy Agent could not complete: {str(e)}"
         }
 
-    # --------------------------------------------------------
     # FINAL RESPONSE
-    # --------------------------------------------------------
 
     user_data = user_to_dict(user)
 
     return jsonify({
+
         "success": True,
+
         "message": "Prescription uploaded and stored successfully",
 
         "user": user_data,
 
         "prescription": {
+
             "prescription_id": prescription_id,
+
             "prescription_date": prescription_date,
+
             "expiry_date": expiry_date,
-            "verification_status": "PENDING",
+
+            "verification_status": "PENDING"
+
         },
 
         "saved_image": file_path,
@@ -779,7 +943,8 @@ def upload_prescription():
 
         "refill_records_created": refill_records_created,
 
-        "policy_agent_result": policy_result,
+        "policy_agent_result": policy_result
+
     })
 
 
@@ -796,10 +961,9 @@ def update_medicine_usage_route():
     data = get_request_json()
 
     if not data:
-
         return jsonify({
             "success": False,
-            "message": "JSON data is required",
+            "message": "JSON data is required"
         }), 400
 
     required_fields = [
@@ -808,16 +972,15 @@ def update_medicine_usage_route():
         "refill_id",
         "quantity_used",
         "remaining_quantity",
-        "refill_due_date",
+        "refill_due_date"
     ]
 
     for field in required_fields:
 
         if field not in data:
-
             return jsonify({
                 "success": False,
-                "message": f"{field} is required",
+                "message": f"{field} is required"
             }), 400
 
     try:
@@ -827,23 +990,20 @@ def update_medicine_usage_route():
             data["quantity_used"],
             data["remaining_quantity"],
             data["refill_due_date"],
-            data.get(
-                "status",
-                "NOT DUE"
-            ),
+            data.get("status", "NOT DUE")
         )
 
         return jsonify({
             "success": True,
             "message": "Medicine usage information updated successfully",
-            "refill_information": result,
+            "refill_information": result
         })
 
     except Exception as e:
 
         return jsonify({
             "success": False,
-            "message": f"Could not update refill information: {str(e)}",
+            "message": f"Could not update refill information: {str(e)}"
         }), 500
 
 
@@ -852,8 +1012,8 @@ def update_medicine_usage_route():
 # ============================================================
 
 @app.route(
-    '/verify-prescription/<int:prescription_id>',
-    methods=['POST']
+    "/verify-prescription/<int:prescription_id>",
+    methods=["POST"]
 )
 def verify_prescription_route(prescription_id):
 
@@ -861,7 +1021,11 @@ def verify_prescription_route(prescription_id):
     cursor = connection.cursor()
 
     cursor.execute(
-        'SELECT prescription_id FROM prescriptions WHERE prescription_id=?',
+        """
+        SELECT prescription_id
+        FROM prescriptions
+        WHERE prescription_id = ?
+        """,
         (prescription_id,)
     )
 
@@ -870,15 +1034,15 @@ def verify_prescription_route(prescription_id):
         connection.close()
 
         return jsonify({
-            'success': False,
-            'message': 'Prescription not found'
+            "success": False,
+            "message": "Prescription not found"
         }), 404
 
     cursor.execute(
         """
         UPDATE prescriptions
-        SET verification_status='VERIFIED'
-        WHERE prescription_id=?
+        SET verification_status = 'VERIFIED'
+        WHERE prescription_id = ?
         """,
         (prescription_id,)
     )
@@ -887,8 +1051,8 @@ def verify_prescription_route(prescription_id):
     connection.close()
 
     return jsonify({
-        'success': True,
-        'message': 'Prescription verified by pharmacist (demo).'
+        "success": True,
+        "message": "Prescription verified by pharmacist (demo)."
     })
 
 
@@ -897,38 +1061,32 @@ def verify_prescription_route(prescription_id):
 # ============================================================
 
 @app.route(
-    '/simulate-medicine-usage',
-    methods=['POST']
+    "/simulate-medicine-usage",
+    methods=["POST"]
 )
 def simulate_medicine_usage_route():
 
     data = get_request_json()
 
-    if not data or 'refill_id' not in data:
-
+    if not data or "refill_id" not in data:
         return jsonify({
-            'success': False,
-            'message': 'refill_id is required'
+            "success": False,
+            "message": "refill_id is required"
         }), 400
 
     try:
 
-        refill_id = int(
-            data['refill_id']
-        )
+        refill_id = int(data["refill_id"])
 
         requested_used = int(
-            data.get(
-                'quantity_used',
-                0
-            )
+            data.get("quantity_used", 0)
         )
 
     except (TypeError, ValueError):
 
         return jsonify({
-            'success': False,
-            'message': 'Invalid usage values'
+            "success": False,
+            "message": "Invalid usage values"
         }), 400
 
     connection = connect_database()
@@ -941,8 +1099,8 @@ def simulate_medicine_usage_route():
             m.quantity
         FROM refill_records r
         JOIN medicines m
-            ON r.medicine_id=m.medicine_id
-        WHERE r.refill_id=?
+            ON r.medicine_id = m.medicine_id
+        WHERE r.refill_id = ?
         """,
         (refill_id,)
     )
@@ -952,20 +1110,16 @@ def simulate_medicine_usage_route():
     connection.close()
 
     if row is None:
-
         return jsonify({
-            'success': False,
-            'message': 'Refill record not found'
+            "success": False,
+            "message": "Refill record not found"
         }), 404
 
     old_used, prescribed_quantity = row
 
     new_used = min(
         prescribed_quantity,
-        max(
-            old_used or 0,
-            requested_used
-        )
+        max(old_used or 0, requested_used)
     )
 
     new_remaining = max(
@@ -974,12 +1128,12 @@ def simulate_medicine_usage_route():
     )
 
     status = (
-        'DUE SOON'
+        "DUE SOON"
         if new_remaining <= max(
             1,
             round(prescribed_quantity * 0.10)
         )
-        else 'NOT DUE'
+        else "NOT DUE"
     )
 
     connection = connect_database()
@@ -989,10 +1143,10 @@ def simulate_medicine_usage_route():
         """
         UPDATE refill_records
         SET
-            quantity_used=?,
-            remaining_quantity=?,
-            status=?
-        WHERE refill_id=?
+            quantity_used = ?,
+            remaining_quantity = ?,
+            status = ?
+        WHERE refill_id = ?
         """,
         (
             new_used,
@@ -1006,14 +1160,23 @@ def simulate_medicine_usage_route():
     connection.close()
 
     return jsonify({
-        'success': True,
-        'message': 'Demo medicine usage updated.',
-        'refill': {
-            'refill_id': refill_id,
-            'quantity_used': new_used,
-            'remaining_quantity': new_remaining,
-            'status': status
+
+        "success": True,
+
+        "message": "Demo medicine usage updated.",
+
+        "refill": {
+
+            "refill_id": refill_id,
+
+            "quantity_used": new_used,
+
+            "remaining_quantity": new_remaining,
+
+            "status": status
+
         }
+
     })
 
 
@@ -1028,10 +1191,9 @@ def simulate_medicine_usage_route():
 def refill_agent_route(user_id):
 
     if get_user(user_id) is None:
-
         return jsonify({
             "success": False,
-            "message": "User not found",
+            "message": "User not found"
         }), 404
 
     try:
@@ -1040,14 +1202,14 @@ def refill_agent_route(user_id):
 
         return jsonify({
             "success": True,
-            "refill_agent_result": result,
+            "refill_agent_result": result
         })
 
     except Exception as e:
 
         return jsonify({
             "success": False,
-            "message": f"Refill Agent failed: {str(e)}",
+            "message": f"Refill Agent failed: {str(e)}"
         }), 500
 
 
@@ -1064,10 +1226,9 @@ def create_refill_order_route():
     data = get_request_json()
 
     if not data:
-
         return jsonify({
             "success": False,
-            "message": "JSON data is required",
+            "message": "JSON data is required"
         }), 400
 
     required_fields = [
@@ -1075,16 +1236,15 @@ def create_refill_order_route():
         "medicine_id",
         "quantity",
         "order_date",
-        "status",
+        "status"
     ]
 
     for field in required_fields:
 
         if field not in data:
-
             return jsonify({
                 "success": False,
-                "message": f"{field} is required",
+                "message": f"{field} is required"
             }), 400
 
     try:
@@ -1094,19 +1254,19 @@ def create_refill_order_route():
             data["medicine_id"],
             data["quantity"],
             data["order_date"],
-            data["status"],
+            data["status"]
         )
 
         return jsonify({
             "success": True,
-            "refill_order": result,
+            "refill_order": result
         })
 
     except Exception as e:
 
         return jsonify({
             "success": False,
-            "message": f"Could not create refill order: {str(e)}",
+            "message": f"Could not create refill order: {str(e)}"
         }), 500
 
 
@@ -1114,56 +1274,85 @@ def create_refill_order_route():
 # PROCESS REFILL
 # ============================================================
 
-@app.route(
-    "/process-refill",
-    methods=["POST"]
-)
+@app.route("/process-refill", methods=["POST"])
 def process_refill_route():
 
     data = get_request_json()
 
     if not data:
-
         return jsonify({
             "success": False,
-            "message": "JSON data is required",
+            "message": "JSON data is required"
         }), 400
 
-    required_fields = [
+    required = [
         "user_id",
         "medicine_id",
         "quantity",
-        "order_date",
+        "order_date"
     ]
 
-    for field in required_fields:
+    for field in required:
 
         if field not in data:
-
             return jsonify({
                 "success": False,
-                "message": f"{field} is required",
+                "message": f"{field} is required"
             }), 400
 
     try:
 
+        user_id = int(data["user_id"])
+
+        medicine_id = int(data["medicine_id"])
+
+        quantity = int(data["quantity"])
+
+        if quantity <= 0:
+            raise ValueError("Quantity must be greater than zero")
+
         result = process_refill_order(
-            data["user_id"],
-            data["medicine_id"],
-            data["quantity"],
-            data["order_date"],
+            user_id,
+            medicine_id,
+            quantity,
+            data["order_date"]
         )
 
+        if not result.get("success"):
+
+            return jsonify({
+                "success": False,
+                "process_refill_result": result,
+                "message": result.get(
+                    "message",
+                    "Refill could not be processed"
+                )
+            }), 400
+
         return jsonify({
+
             "success": True,
-            "process_refill_result": result,
+
+            "message": "Demo payment confirmed. Refill order placed.",
+
+            "payment_mode": "SIMULATED - NO REAL PAYMENT",
+
+            "process_refill_result": result
+
         })
+
+    except (TypeError, ValueError) as e:
+
+        return jsonify({
+            "success": False,
+            "message": str(e)
+        }), 400
 
     except Exception as e:
 
         return jsonify({
             "success": False,
-            "message": f"Could not process refill: {str(e)}",
+            "message": f"Could not process refill: {str(e)}"
         }), 500
 
 
@@ -1180,26 +1369,24 @@ def notification_order_route():
     data = get_request_json()
 
     if not data:
-
         return jsonify({
             "success": False,
-            "message": "JSON data is required",
+            "message": "JSON data is required"
         }), 400
 
     required_fields = [
         "user_id",
         "medicine_id",
         "medicine_name",
-        "quantity",
+        "quantity"
     ]
 
     for field in required_fields:
 
         if field not in data:
-
             return jsonify({
                 "success": False,
-                "message": f"{field} is required",
+                "message": f"{field} is required"
             }), 400
 
     try:
@@ -1211,20 +1398,20 @@ def notification_order_route():
             quantity=data["quantity"],
             prescription_verified=data.get(
                 "prescription_verified",
-                False,
-            ),
+                False
+            )
         )
 
         return jsonify({
             "success": True,
-            "notification_order_agent_result": result,
+            "notification_order_agent_result": result
         })
 
     except Exception as e:
 
         return jsonify({
             "success": False,
-            "message": f"Notification/Order Agent failed: {str(e)}",
+            "message": f"Notification/Order Agent failed: {str(e)}"
         }), 500
 
 
@@ -1241,10 +1428,9 @@ def run_refill_workflow_route():
     data = get_request_json()
 
     if not data:
-
         return jsonify({
             "success": False,
-            "message": "JSON data is required",
+            "message": "JSON data is required"
         }), 400
 
     required_fields = [
@@ -1252,16 +1438,15 @@ def run_refill_workflow_route():
         "prescription_id",
         "prescription_image_path",
         "pharmacist_decision",
-        "user_decision",
+        "user_decision"
     ]
 
     for field in required_fields:
 
         if field not in data:
-
             return jsonify({
                 "success": False,
-                "message": f"{field} is required",
+                "message": f"{field} is required"
             }), 400
 
     try:
@@ -1271,19 +1456,19 @@ def run_refill_workflow_route():
             prescription_id=data["prescription_id"],
             prescription_image_path=data["prescription_image_path"],
             pharmacist_decision=data["pharmacist_decision"],
-            user_decision=data["user_decision"],
+            user_decision=data["user_decision"]
         )
 
         return jsonify({
             "success": True,
-            "workflow_result": result,
+            "workflow_result": result
         })
 
     except Exception as e:
 
         return jsonify({
             "success": False,
-            "message": f"Complete refill workflow failed: {str(e)}",
+            "message": f"Complete refill workflow failed: {str(e)}"
         }), 500
 
 
@@ -1296,5 +1481,5 @@ if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
         port=5000,
-        debug=True,
+        debug=True
     )

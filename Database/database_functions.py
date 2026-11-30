@@ -1,3 +1,4 @@
+
 import sqlite3
 
 
@@ -7,6 +8,27 @@ import sqlite3
 
 def connect_database():
     return sqlite3.connect("pharmacy.db")
+
+
+# ============================================================
+# CREATE REFILL ORDERS TABLE
+# ============================================================
+
+def create_refill_orders_table(cursor):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS refill_orders (
+            order_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            medicine_id INTEGER NOT NULL,
+            quantity INTEGER NOT NULL,
+            order_date TEXT,
+            status TEXT,
+            FOREIGN KEY (user_id)
+                REFERENCES users(user_id),
+            FOREIGN KEY (medicine_id)
+                REFERENCES medicines(medicine_id)
+        )
+    """)
 
 
 # ============================================================
@@ -126,11 +148,7 @@ def add_user(name, phone, email):
         INSERT INTO users
         (name, phone, email)
         VALUES (?, ?, ?)
-    """, (
-        name,
-        phone,
-        email
-    ))
+    """, (name, phone, email))
 
     connection.commit()
 
@@ -227,10 +245,7 @@ def update_prescription_status(prescription_id, status):
         UPDATE prescriptions
         SET verification_status = ?
         WHERE prescription_id = ?
-    """, (
-        status,
-        prescription_id
-    ))
+    """, (status, prescription_id))
 
     connection.commit()
 
@@ -251,10 +266,7 @@ def update_inventory_stock(medicine_name, quantity):
         UPDATE pharmacy_inventory
         SET stock_quantity = stock_quantity - ?
         WHERE medicine_name = ?
-    """, (
-        quantity,
-        medicine_name
-    ))
+    """, (quantity, medicine_name))
 
     connection.commit()
 
@@ -394,20 +406,7 @@ def create_refill_order(
     connection = connect_database()
     cursor = connection.cursor()
 
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS refill_orders (
-            order_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            medicine_id INTEGER NOT NULL,
-            quantity INTEGER NOT NULL,
-            order_date TEXT,
-            status TEXT,
-            FOREIGN KEY (user_id)
-                REFERENCES users(user_id),
-            FOREIGN KEY (medicine_id)
-                REFERENCES medicines(medicine_id)
-        )
-    """)
+    create_refill_orders_table(cursor)
 
     cursor.execute("""
         INSERT INTO refill_orders
@@ -454,7 +453,8 @@ def get_complete_refill_information(user_id):
             r.quantity_used,
             r.remaining_quantity,
             r.refill_due_date,
-            r.status
+            r.status,
+            m.medicine_id
         FROM users u
         JOIN prescriptions p
             ON u.user_id = p.user_id
@@ -474,7 +474,43 @@ def get_complete_refill_information(user_id):
 
 
 # ============================================================
-# 16. PROCESS REFILL ORDER
+# 16. GET ALREADY ORDERED MEDICINE IDS
+# ============================================================
+
+def get_ordered_medicine_ids(user_id, prescription_id=None):
+    connection = connect_database()
+    cursor = connection.cursor()
+
+    create_refill_orders_table(cursor)
+
+    if prescription_id is None:
+        cursor.execute("""
+            SELECT DISTINCT medicine_id
+            FROM refill_orders
+            WHERE user_id = ?
+        """, (user_id,))
+    else:
+        cursor.execute("""
+            SELECT DISTINCT o.medicine_id
+            FROM refill_orders o
+            JOIN medicines m
+                ON o.medicine_id = m.medicine_id
+            WHERE o.user_id = ?
+            AND m.prescription_id = ?
+        """, (
+            user_id,
+            prescription_id
+        ))
+
+    rows = cursor.fetchall()
+
+    connection.close()
+
+    return {row[0] for row in rows}
+
+
+# ============================================================
+# 17. PROCESS REFILL ORDER
 # ============================================================
 
 def process_refill_order(
@@ -486,195 +522,191 @@ def process_refill_order(
     connection = connect_database()
     cursor = connection.cursor()
 
-    # --------------------------------------------------------
-    # CHECK MEDICINE + PRESCRIPTION
-    # --------------------------------------------------------
+    try:
 
-    cursor.execute("""
-        SELECT
-            p.verification_status,
-            p.expiry_date,
-            m.medicine_name
-        FROM medicines m
-        JOIN prescriptions p
-            ON m.prescription_id = p.prescription_id
-        WHERE m.medicine_id = ?
-        AND p.user_id = ?
-    """, (
-        medicine_id,
-        user_id
-    ))
+        # ----------------------------------------------------
+        # CHECK QUANTITY
+        # ----------------------------------------------------
 
-    medicine = cursor.fetchone()
+        if quantity <= 0:
+            return {
+                "success": False,
+                "message": "Please select a valid quantity"
+            }
 
-    if medicine is None:
-        connection.close()
+        # ----------------------------------------------------
+        # CHECK MEDICINE + PRESCRIPTION
+        # ----------------------------------------------------
 
-        return {
-            "success": False,
-            "message": "Medicine not found for this user"
-        }
+        cursor.execute("""
+            SELECT
+                p.verification_status,
+                p.expiry_date,
+                m.medicine_name
+            FROM medicines m
+            JOIN prescriptions p
+                ON m.prescription_id = p.prescription_id
+            WHERE m.medicine_id = ?
+            AND p.user_id = ?
+        """, (
+            medicine_id,
+            user_id
+        ))
 
-    verification_status = medicine[0]
-    expiry_date = medicine[1]
-    medicine_name = medicine[2]
+        medicine = cursor.fetchone()
 
+        if medicine is None:
+            return {
+                "success": False,
+                "message": "Medicine not found for this user"
+            }
 
-    # --------------------------------------------------------
-    # CHECK PRESCRIPTION VERIFICATION
-    # --------------------------------------------------------
+        verification_status = medicine[0]
+        expiry_date = medicine[1]
+        medicine_name = medicine[2]
 
-    if verification_status != "VERIFIED":
-        connection.close()
+        # ----------------------------------------------------
+        # CHECK PRESCRIPTION VERIFICATION
+        # ----------------------------------------------------
 
-        return {
-            "success": False,
-            "message": "Prescription is not verified"
-        }
+        if verification_status != "VERIFIED":
+            return {
+                "success": False,
+                "message": "Prescription is not verified"
+            }
 
+        # ----------------------------------------------------
+        # CHECK PRESCRIPTION EXPIRY
+        # ----------------------------------------------------
 
-    # --------------------------------------------------------
-    # CHECK PRESCRIPTION EXPIRY
-    # --------------------------------------------------------
+        from datetime import date
 
-    from datetime import date
+        if not expiry_date:
+            return {
+                "success": False,
+                "message": "Prescription expiry date is missing"
+            }
 
-    today = date.today()
-    expiry = date.fromisoformat(expiry_date)
+        today = date.today()
+        expiry = date.fromisoformat(expiry_date)
 
-    if today > expiry:
-        connection.close()
+        if today > expiry:
+            return {
+                "success": False,
+                "message": (
+                    "Prescription has expired. "
+                    "Refill order cannot be created."
+                ),
+                "expiry_date": expiry_date
+            }
 
-        return {
-            "success": False,
-            "message": (
-                "Prescription has expired. "
-                "Refill order cannot be created."
-            ),
-            "expiry_date": expiry_date
-        }
+        # ----------------------------------------------------
+        # CHECK PHARMACY STOCK
+        # ----------------------------------------------------
 
+        cursor.execute("""
+            SELECT
+                stock_quantity,
+                price
+            FROM pharmacy_inventory
+            WHERE medicine_name = ?
+        """, (medicine_name,))
 
-    # --------------------------------------------------------
-    # CHECK PHARMACY STOCK
-    # --------------------------------------------------------
+        inventory = cursor.fetchone()
 
-    cursor.execute("""
-        SELECT
-            stock_quantity,
-            price
-        FROM pharmacy_inventory
-        WHERE medicine_name = ?
-    """, (medicine_name,))
+        if inventory is None:
+            return {
+                "success": False,
+                "message": (
+                    "Medicine not available "
+                    "in pharmacy inventory"
+                )
+            }
 
-    inventory = cursor.fetchone()
+        stock_quantity = inventory[0]
+        price = inventory[1]
 
-    if inventory is None:
-        connection.close()
+        # ----------------------------------------------------
+        # CHECK WHETHER ENOUGH STOCK EXISTS
+        # ----------------------------------------------------
 
-        return {
-            "success": False,
-            "message": (
-                "Medicine not available "
-                "in pharmacy inventory"
+        if stock_quantity < quantity:
+            return {
+                "success": False,
+                "message": "Insufficient medicine stock",
+                "available_stock": stock_quantity
+            }
+
+        # ----------------------------------------------------
+        # CREATE REFILL ORDER TABLE
+        # ----------------------------------------------------
+
+        create_refill_orders_table(cursor)
+
+        # ----------------------------------------------------
+        # CREATE REFILL ORDER
+        # ----------------------------------------------------
+
+        cursor.execute("""
+            INSERT INTO refill_orders
+            (
+                user_id,
+                medicine_id,
+                quantity,
+                order_date,
+                status
             )
-        }
-
-    stock_quantity = inventory[0]
-    price = inventory[1]
-
-
-    # --------------------------------------------------------
-    # CHECK WHETHER ENOUGH STOCK EXISTS
-    # --------------------------------------------------------
-
-    if stock_quantity < quantity:
-        connection.close()
-
-        return {
-            "success": False,
-            "message": "Insufficient medicine stock",
-            "available_stock": stock_quantity
-        }
-
-
-    # --------------------------------------------------------
-    # CREATE REFILL ORDER TABLE
-    # --------------------------------------------------------
-
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS refill_orders (
-            order_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            medicine_id INTEGER NOT NULL,
-            quantity INTEGER NOT NULL,
-            order_date TEXT,
-            status TEXT,
-            FOREIGN KEY (user_id)
-                REFERENCES users(user_id),
-            FOREIGN KEY (medicine_id)
-                REFERENCES medicines(medicine_id)
-        )
-    """)
-
-
-    # --------------------------------------------------------
-    # CREATE REFILL ORDER
-    # --------------------------------------------------------
-
-    cursor.execute("""
-        INSERT INTO refill_orders
-        (
+            VALUES (?, ?, ?, ?, ?)
+        """, (
             user_id,
             medicine_id,
             quantity,
             order_date,
-            status
-        )
-        VALUES (?, ?, ?, ?, ?)
-    """, (
-        user_id,
-        medicine_id,
-        quantity,
-        order_date,
-        "PENDING"
-    ))
+            "PENDING"
+        ))
 
-    order_id = cursor.lastrowid
+        order_id = cursor.lastrowid
 
+        # ----------------------------------------------------
+        # REDUCE PHARMACY INVENTORY
+        # ----------------------------------------------------
 
-    # --------------------------------------------------------
-    # REDUCE PHARMACY INVENTORY
-    # --------------------------------------------------------
+        cursor.execute("""
+            UPDATE pharmacy_inventory
+            SET stock_quantity = stock_quantity - ?
+            WHERE medicine_name = ?
+        """, (
+            quantity,
+            medicine_name
+        ))
 
-    cursor.execute("""
-        UPDATE pharmacy_inventory
-        SET stock_quantity = stock_quantity - ?
-        WHERE medicine_name = ?
-    """, (
-        quantity,
-        medicine_name
-    ))
+        connection.commit()
 
+        return {
+            "success": True,
+            "message": "Refill order created successfully",
+            "order_id": order_id,
+            "medicine_name": medicine_name,
+            "quantity": quantity,
+            "price_per_unit": price,
+            "total_price": price * quantity,
+            "status": "PENDING"
+        }
 
-    connection.commit()
-    connection.close()
+    except Exception as error:
+        connection.rollback()
 
+        return {
+            "success": False,
+            "message": str(error)
+        }
 
-    return {
-        "success": True,
-        "message": "Refill order created successfully",
-        "order_id": order_id,
-        "medicine_name": medicine_name,
-        "quantity": quantity,
-        "price_per_unit": price,
-        "total_price": price * quantity,
-        "status": "PENDING"
-    }
+    finally:
+        connection.close()
 
 
 # ============================================================
-# 17. GET REFILL INFORMATION BY PRESCRIPTION
+# 18. GET REFILL INFORMATION BY PRESCRIPTION
 # ============================================================
 
 def get_refill_information_by_prescription(prescription_id):
@@ -691,7 +723,8 @@ def get_refill_information_by_prescription(prescription_id):
             r.quantity_used,
             r.remaining_quantity,
             r.refill_due_date,
-            r.status
+            r.status,
+            m.medicine_id
         FROM prescriptions p
         JOIN users u
             ON p.user_id = u.user_id
